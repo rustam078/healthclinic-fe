@@ -69,6 +69,7 @@ function PrescriptionSample({ template }) {
   const appointment = {
     patientName: 'Sample Patient', patientDateOfBirth: sampleBirthDate(), patientGender: 'FEMALE',
     patientCode: 'PAT-00000', patientPhone: '98xxxxxx00', patientAddress: 'Sample address, City', appointmentDate: isoDate(),
+    weightKg: 12.5, temperatureF: 98.6,
   };
   const hint = <p className="absolute inset-0 flex items-center justify-center text-sm text-slate-300">The doctor writes here with pen or finger</p>;
   return <PrescriptionContent template={template} appointment={appointment} rx={hint} />;

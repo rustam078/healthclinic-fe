@@ -9,7 +9,11 @@ import { QueryState } from '../../components/ui/States';
 import Button from '../../components/ui/Button';
 import { NAV_ITEMS } from '../../components/layout/navigation';
 
-const ROLES = [{ id: 'ADMIN', label: 'Administrator' }, { id: 'STAFF', label: 'Staff' }];
+const ROLES = [
+  { id: 'ADMIN', label: 'Administrator' },
+  { id: 'DOCTOR', label: 'Doctor' },
+  { id: 'STAFF', label: 'Staff' },
+];
 const LEVELS = [
   { value: 'NONE', label: 'No access' },
   { value: 'READ', label: 'View only' },
@@ -93,11 +97,17 @@ function LevelSelect({ role, module, value, onChange }) {
 }
 
 const ACTIONS = [
+  { id: 'APPOINTMENT_BOOK', label: 'Book appointments', hint: 'Usually front-desk staff' },
+  { id: 'WALK_IN_CREATE', label: 'Add guest walk-in visits', hint: 'Usually front-desk staff' },
   { id: 'APPOINTMENT_COMPLETE', label: 'Write prescriptions & complete appointments', hint: 'Usually the doctor. Editing a completed prescription is always administrator only' },
+  { id: 'APPOINTMENT_PRIORITIZE', label: 'Request patient priority', hint: 'Ask staff to see a waiting patient earlier without changing token numbers' },
+  { id: 'WALK_IN_RESPOND', label: 'Respond & complete guest walk-in visits', hint: 'Accept, set wait time, defer, decline or mark guest visitors done' },
   { id: 'APPOINTMENT_APPROVE_DELETE', label: 'Approve appointment deletions', hint: 'Others can only request a deletion' },
   { id: 'PRESCRIPTION_VIEW', label: 'View & print prescriptions', hint: 'Completed prescriptions, read-only' },
   { id: 'IPD_DISCHARGE', label: 'Discharge IPD patients' },
 ];
+
+const EDITABLE_ROLES = ROLES.filter((role) => role.id !== 'ADMIN');
 
 /** Individual actions per role. Administrators always have every action. */
 function ActionMatrix({ actions }) {
@@ -107,17 +117,26 @@ function ActionMatrix({ actions }) {
     setAllowed(Object.fromEntries(actions.map((a) => [keyOf(a.role, a.action), a.allowed])));
   }, [actions]);
   const save = useApiMutation(
-    () => permissionsApi.updateActions(ACTIONS.map((a) => ({ role: 'STAFF', action: a.id, allowed: Boolean(allowed[keyOf('STAFF', a.id)]) }))),
+    () => permissionsApi.updateActions(
+      EDITABLE_ROLES.flatMap((role) => ACTIONS.map((a) => ({
+        role: role.id,
+        action: a.id,
+        allowed: Boolean(allowed[keyOf(role.id, a.id)]),
+      }))),
+    ),
     { success: 'Action permissions saved', invalidate: [permissionsApi.key], onSuccess: refresh },
   );
-  const toggle = (action) => setAllowed((current) => ({ ...current, [keyOf('STAFF', action)]: !current[keyOf('STAFF', action)] }));
+  const toggle = (roleId, action) => setAllowed((current) => ({
+    ...current,
+    [keyOf(roleId, action)]: !current[keyOf(roleId, action)],
+  }));
 
   return (
     <Card className="max-w-4xl">
       <CardHeader title="Actions" subtitle="Allow or block specific actions for each role" />
       <CardBody>
         <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[28rem] text-sm">
+          <table className="w-full min-w-[32rem] text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase">
                 <th scope="col" className="py-2 pr-4">Action</th>
@@ -131,11 +150,21 @@ function ActionMatrix({ actions }) {
                     {action.label}
                     {action.hint && <span className="block text-xs font-normal text-slate-500">{action.hint}</span>}
                   </th>
-                  <td className="px-2 py-3 text-center"><input type="checkbox" checked disabled aria-label={`Administrator: ${action.label}`} className="size-4 rounded border-slate-300 text-brand-700" /></td>
-                  <td className="px-2 py-3 text-center">
-                    <input type="checkbox" checked={Boolean(allowed[keyOf('STAFF', action.id)])} onChange={() => toggle(action.id)} aria-label={`Staff: ${action.label}`}
-                      className="size-4 rounded border-slate-300 text-brand-700 focus:ring-brand-600" />
-                  </td>
+                  {ROLES.map((role) => (
+                    <td key={role.id} className="px-2 py-3 text-center">
+                      {role.id === 'ADMIN' ? (
+                        <input type="checkbox" checked disabled aria-label={`Administrator: ${action.label}`} className="size-4 rounded border-slate-300 text-brand-700" />
+                      ) : (
+                        <input
+                          type="checkbox"
+                          checked={Boolean(allowed[keyOf(role.id, action.id)])}
+                          onChange={() => toggle(role.id, action.id)}
+                          aria-label={`${role.label}: ${action.label}`}
+                          className="size-4 rounded border-slate-300 text-brand-700 focus:ring-brand-600"
+                        />
+                      )}
+                    </td>
+                  ))}
                 </tr>
               ))}
             </tbody>

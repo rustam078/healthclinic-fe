@@ -75,13 +75,20 @@ function ListPager({ page, pages, total, onChange, onKeyDown }) {
 
 export function ScheduleRow({ appointment }) {
   return (
-    <Link to={`/appointments?view=${appointment.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 sm:px-5">
-      <span className="inline-flex min-w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 px-2 py-1 text-sm font-bold text-slate-900 tabular-nums">{appointment.tokenNumber}</span>
+    <Link to={`/appointments?view=${appointment.id}`} className={`flex items-center gap-3 px-4 py-3 hover:bg-slate-50 sm:px-5 ${
+      appointment.priorityStatus ? 'border-l-4 border-l-emerald-600 bg-emerald-50/50' : ''
+    }`}>
+      <span className={`inline-flex min-w-9 shrink-0 items-center justify-center rounded-lg px-2 py-1 text-sm font-bold tabular-nums ${
+        appointment.priorityStatus ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100 text-slate-900'
+      }`}>{appointment.tokenNumber}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium text-slate-800">{appointment.patientName}</span>
         <span className="block truncate text-xs text-slate-500">{[appointment.patientAgeText, appointment.type === 'FOLLOW_UP' ? 'Follow-up' : 'Consultation'].filter(Boolean).join(' · ')}</span>
       </span>
-      <StatusBadge domain="appointment" value={appointment.status} />
+      <div className="flex flex-wrap items-center justify-end gap-1">
+        {appointment.priorityStatus && <StatusBadge domain="priority" value={appointment.priorityStatus} />}
+        <StatusBadge domain="appointment" value={appointment.status} />
+      </div>
     </Link>
   );
 }

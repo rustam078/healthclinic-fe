@@ -42,7 +42,6 @@ export default function DeleteRequestList() {
 
   return (
     <>
-      {!isApprover && <p className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900">Bookings you asked to delete wait here until an authorised user approves or rejects them. Rejected bookings go back to the queue.</p>}
       <ResourceList
         query={query}
         columns={columns(actions)}

@@ -21,7 +21,6 @@ export default function IpdPage() {
     <>
       <PageHeader
         title="IPD"
-        subtitle="In-patient admissions, beds and discharge"
         actions={can('IPD', 'WRITE') && <Button icon={BedDouble} to="/ipd/admit">Admit patient</Button>}
       />
       <div className="space-y-4">

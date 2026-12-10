@@ -1,8 +1,12 @@
 import { z } from 'zod';
 
 /** Shared zod building blocks so every form validates the same way as the backend. */
-const PHONE = /^[0-9+()\-\s]{7,20}$/;
-const PHONE_MESSAGE = 'Enter a valid phone number (7-20 digits)';
+const PHONE = /^[0-9]{7,20}$/;
+const PHONE_MESSAGE = 'Enter a valid mobile number (7-20 digits, numbers only)';
+
+export const digitsOnlyInput = (event) => {
+  event.target.value = event.target.value.replace(/\D/g, '');
+};
 
 export const requiredText = (label, max = 255) =>
   z.string().trim().min(1, `${label} is required`).max(max, `${label} must be at most ${max} characters`);

@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
-import { RequireAuth, RequireModule, HomeRedirect } from './routes/Guards';
+import { RequireAuth, RequireAction, RequireModule, HomeRedirect } from './routes/Guards';
 import { PrintProvider } from './context/PrintContext';
 import AppLayout from './components/layout/AppLayout';
 import { Spinner } from './components/ui/States';
@@ -36,7 +36,7 @@ export default function App() {
         <Route element={<PrintProvider><AppLayout /></PrintProvider>}>
           <Route index element={<HomeRedirect>{guard('DASHBOARD', <DashboardPage />)}</HomeRedirect>} />
           <Route path="appointments" element={guard('APPOINTMENT', <AppointmentPage />)} />
-          <Route path="appointments/new" element={guard('APPOINTMENT', <AppointmentFormPage />, 'WRITE')} />
+          <Route path="appointments/new" element={guard('APPOINTMENT', <RequireAction actions={['APPOINTMENT_BOOK']}><AppointmentFormPage /></RequireAction>, 'WRITE')} />
           <Route path="appointments/:id/prescription" element={guard('APPOINTMENT', <PrescriptionPage />)} />
           <Route path="ipd" element={guard('IPD', <IpdPage />)} />
           <Route path="ipd/admit" element={guard('IPD', <AdmissionFormPage />, 'WRITE')} />

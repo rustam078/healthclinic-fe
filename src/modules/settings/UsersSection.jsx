@@ -35,7 +35,7 @@ function userSchema(isNew) {
 
 const roleLabel = (role) => ROLE_OPTIONS.find((option) => option.value === role)?.label || role;
 
-/** Administrator-only: staff accounts (two roles: Administrator and Staff). */
+/** Administrator-only: staff & doctor accounts (Administrator, Doctor, and Staff). */
 export default function UsersSection() {
   const { user } = useAuth();
   const [filters, setFilters] = useFilters({ search: '', type: '' });

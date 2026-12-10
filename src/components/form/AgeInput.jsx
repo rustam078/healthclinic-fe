@@ -15,7 +15,7 @@ const PARTS = [
  * Date of birth OR age (years / months / days) - whichever the parent knows. Typing an age such as
  * 0 years 5 months 18 days fills the date of birth; picking a date fills the age. Both stay in sync.
  */
-export default function AgeInput({ value, onChange, error }) {
+export default function AgeInput({ value, onChange, error, compact = false }) {
   const id = useId();
   const [parts, setParts] = useState(() => toStrings(ageParts(value)));
   const emitted = useRef(value);
@@ -38,7 +38,12 @@ export default function AgeInput({ value, onChange, error }) {
 
   return (
     <fieldset>
-      <legend className="mb-1 text-sm font-medium text-slate-700">Date of birth or age</legend>
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <legend className="text-sm font-medium text-slate-700">Date of birth or age</legend>
+        {compact && value && !error && (
+          <span className="text-xs font-medium text-brand-700">{ageText(value)}</span>
+        )}
+      </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
         <input id={`${id}-dob`} type="date" aria-label="Date of birth" max={isoDate()} value={value || ''} onChange={(e) => changeDate(e.target.value)} className={`${controlClass(error)} h-10`} />
         <div className="grid grid-cols-3 gap-2 sm:w-64">
@@ -55,7 +60,7 @@ export default function AgeInput({ value, onChange, error }) {
         </div>
       </div>
       {error ? <p className="mt-1 text-xs text-rose-600">{error}</p>
-        : <p className="mt-1 text-xs text-slate-500">{value ? `Age: ${ageText(value)}` : 'Enter the date of birth, or the age in years, months and days'}</p>}
+        : !compact && <p className="mt-1 text-xs text-slate-500">{value ? `Age: ${ageText(value)}` : 'Enter the date of birth, or the age in years, months and days'}</p>}
     </fieldset>
   );
 }

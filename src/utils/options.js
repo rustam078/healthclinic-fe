@@ -22,6 +22,7 @@ export const ACTIVE_OPTIONS = [
 ];
 export const ROLE_OPTIONS = [
   { value: 'ADMIN', label: 'Administrator' },
+  { value: 'DOCTOR', label: 'Doctor' },
   { value: 'STAFF', label: 'Staff' },
 ];
 export const LOGO_POSITION_OPTIONS = toOptions(['LEFT', 'CENTER', 'RIGHT']);

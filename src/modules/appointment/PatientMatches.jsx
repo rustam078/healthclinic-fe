@@ -17,11 +17,11 @@ export default function PatientMatches({ phone, selectedId, onSelect, onNew }) {
   if (digits.length < MIN_DIGITS || query.isPending || matches.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-brand-100 bg-brand-50/60 p-3">
-      <p className="mb-2 text-sm font-medium text-slate-800">
-        {matches.length === 1 ? '1 patient' : `${matches.length} patients`} registered with this number — select one, or add a new family member
+    <div className="rounded-lg border border-brand-100 bg-brand-50/60 p-2.5">
+      <p className="mb-1.5 text-xs font-medium text-slate-700">
+        {matches.length === 1 ? '1 registered patient found' : `${matches.length} registered patients found`} — select one or add new
       </p>
-      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="listbox" aria-label="Patients with this mobile number">
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3" role="listbox" aria-label="Patients with this mobile number">
         {matches.map((patient) => (
           <li key={patient.id}>
             <MatchButton patient={patient} selected={patient.id === selectedId} onSelect={onSelect} />
@@ -29,9 +29,9 @@ export default function PatientMatches({ phone, selectedId, onSelect, onNew }) {
         ))}
         <li>
           <button type="button" role="option" aria-selected={!selectedId} onClick={onNew}
-            className={`flex h-full w-full items-center gap-2 rounded-lg border px-3 py-2.5 text-left text-sm ${!selectedId ? 'border-brand-600 bg-white ring-2 ring-brand-100' : 'border-dashed border-slate-300 bg-white/70 hover:bg-white'}`}>
+            className={`flex h-full w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-sm ${!selectedId ? 'border-brand-600 bg-white ring-2 ring-brand-100' : 'border-dashed border-slate-300 bg-white/70 hover:bg-white'}`}>
             <UserPlus className="size-4 shrink-0 text-brand-700" aria-hidden />
-            <span className="font-medium text-slate-800">New patient with this number</span>
+            <span className="font-medium text-slate-800">New patient</span>
           </button>
         </li>
       </ul>

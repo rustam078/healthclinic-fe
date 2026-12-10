@@ -15,17 +15,17 @@ export default function PatientFormPage() {
   const onSaved = (saved) => navigate(`/patients/${saved.id}`);
 
   const form = (patient) => (
-    <Card className="mx-auto max-w-3xl">
-      <CardBody>
+    <Card>
+      <CardBody className="p-4 sm:p-5">
         <PatientForm patient={patient} onSaved={onSaved} onCancel={() => navigate(-1)} />
       </CardBody>
     </Card>
   );
 
   return (
-    <>
-      <PageHeader title={title} breadcrumbs={breadcrumbs} subtitle={id ? undefined : 'Only name, mobile number and gender are required'} />
+    <div className="mx-auto max-w-4xl space-y-3">
+      <PageHeader title={title} breadcrumbs={breadcrumbs} />
       {id ? <QueryState query={query}>{form}</QueryState> : form(null)}
-    </>
+    </div>
   );
 }

@@ -20,7 +20,7 @@ export default function InkCanvas({ strokes, onStroke, tool, color, size, readOn
   const fit = useCallback(() => {
     const canvas = canvasRef.current;
     const width = wrapRef.current.clientWidth;
-    const pixelRatio = window.devicePixelRatio || 1;
+    const pixelRatio = Math.max(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(width * pixelRatio);
     canvas.height = Math.round(width * ratioRef.current * pixelRatio);
     renderStrokes(canvas, strokesRef.current);

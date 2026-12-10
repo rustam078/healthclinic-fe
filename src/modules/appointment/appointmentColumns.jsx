@@ -23,11 +23,14 @@ export function appointmentColumns({ omit = [], actions, nextId, currency } = {}
 
 function Token({ row, next }) {
   return (
-    <span className="flex items-center gap-2">
-      <span className="inline-flex min-w-9 items-center justify-center rounded-lg bg-slate-100 px-2 py-1 text-sm font-bold text-slate-900 tabular-nums">
+    <span className="flex flex-wrap items-center gap-2">
+      <span className={`inline-flex min-w-9 items-center justify-center rounded-lg px-2 py-1 text-sm font-bold tabular-nums ${
+        row.priorityStatus ? 'bg-emerald-100 text-emerald-900 ring-1 ring-emerald-300' : 'bg-slate-100 text-slate-900'
+      }`}>
         {row.tokenNumber}
       </span>
-      {next && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">Next</span>}
+      {row.priorityStatus && <StatusBadge domain="priority" value={row.priorityStatus} />}
+      {next && !row.priorityStatus && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">Next</span>}
     </span>
   );
 }

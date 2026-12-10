@@ -43,7 +43,6 @@ export default function PatientListPage() {
     <>
       <PageHeader
         title="Patients"
-        subtitle="Every patient's profile, visits and admissions in one place"
         actions={canWrite && <Button icon={UserPlus} to="/patients/new">Register patient</Button>}
       />
       <ResourceList

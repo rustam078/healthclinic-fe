@@ -27,6 +27,8 @@ export default function AppointmentSlip({ appointment, settings }) {
           { label: 'Booked at', value: formatTime(appointment.appointmentTime) },
           { label: 'Visit', value: appointment.type === 'FOLLOW_UP' ? 'Follow-up' : 'Consultation' },
           { label: 'Fee', value: free ? 'Free follow-up' : formatMoney(appointment.fee, settings?.currencySymbol) },
+          appointment.weightKg != null && { label: 'Weight', value: `${appointment.weightKg} kg` },
+          appointment.temperatureF != null && { label: 'Temperature', value: `${appointment.temperatureF} °F` },
           { label: 'Doctor', value: appointment.doctorName, wide: true },
           validUntil && { label: 'Free follow-up visits until', value: validUntil, wide: true },
         ]} />

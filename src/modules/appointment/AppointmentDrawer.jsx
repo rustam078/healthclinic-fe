@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { FileText, NotebookPen, Printer, Trash2 } from 'lucide-react';
+import { ArrowUpCircle, Check, FileText, NotebookPen, Printer, Trash2, X } from 'lucide-react';
 import { appointmentsApi } from '../../api/endpoints';
 import { useItem } from '../../hooks/useResource';
 import { useClinicSettings } from '../../hooks/useClinicSettings';
@@ -35,6 +35,7 @@ function DrawerBadges({ appointment }) {
     <span className="flex flex-wrap items-center gap-2">
       <StatusBadge domain="appointment" value={appointment.status} />
       <StatusBadge domain="visit" value={appointment.type} />
+      {appointment.priorityStatus && <StatusBadge domain="priority" value={appointment.priorityStatus} />}
       {appointment.deletePending && <span className="text-xs font-medium text-rose-700">Delete requested — awaiting approval</span>}
     </span>
   );
@@ -61,6 +62,12 @@ function AppointmentDetails({ appointment }) {
           { label: 'Date', value: formatDate(appointment.appointmentDate) },
           { label: 'Booked at', value: formatTime(appointment.appointmentTime) },
           { label: 'Fee (information only)', value: Number(appointment.fee) ? formatMoney(appointment.fee, settings?.currencySymbol) : 'Free follow-up' },
+          appointment.weightKg != null && { label: 'Weight', value: `${appointment.weightKg} kg` },
+          appointment.temperatureF != null && { label: 'Temperature', value: `${appointment.temperatureF} °F` },
+          appointment.priorityStatus && {
+            label: 'Priority',
+            value: `${appointment.priorityStatus === 'ACKNOWLEDGED' ? 'Acknowledged (next)' : 'Requested by doctor'}${appointment.priorityRequestedAt ? ` · ${formatDateTime(appointment.priorityRequestedAt)}` : ''}`,
+          },
           { label: 'Doctor', value: appointment.doctorName },
           { label: 'Booked by', value: `${appointment.createdBy || 'system'} · ${formatDateTime(appointment.createdAt)}` },
         ]} />
@@ -80,6 +87,23 @@ function DrawerActions({ appointment, onDeleted }) {
   return (
     <>
       {actions.canViewRx(appointment) && <Button variant="secondary" icon={Printer} loading={printPrescription.loading} onClick={() => printPrescription.print(appointment)}>Print prescription</Button>}
+      {actions.canAckPriority(appointment) && (
+        <Button icon={Check} loading={actions.acknowledgePriority.isPending} onClick={() => actions.acknowledgePriority.mutate(appointment)}
+          className="bg-emerald-700 hover:bg-emerald-800">
+          Acknowledge priority
+        </Button>
+      )}
+      {actions.canPrioritize(appointment) && (
+        <Button variant="secondary" icon={ArrowUpCircle} loading={actions.requestPriority.isPending}
+          onClick={() => actions.requestPriority.mutate(appointment)} className="text-emerald-800 ring-emerald-300 hover:bg-emerald-50">
+          Request priority
+        </Button>
+      )}
+      {actions.canCancelPriority(appointment) && (
+        <Button variant="ghost" icon={X} loading={actions.cancelPriority.isPending} onClick={() => actions.cancelPriority.mutate(appointment)}>
+          Cancel priority
+        </Button>
+      )}
       {actions.canDelete(appointment) && (
         <Button variant="ghost" icon={Trash2} className="text-rose-700 hover:bg-rose-50" onClick={() => actions.askDelete(appointment)}>{actions.deleteLabel}</Button>
       )}

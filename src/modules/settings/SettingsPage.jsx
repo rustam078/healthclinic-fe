@@ -34,7 +34,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" subtitle="Clinic information, branding, printable templates and master data" />
+      <PageHeader title="Settings" />
       <div className="space-y-4">
         <Tabs tabs={sections} active={active.id} onChange={(id) => navigate(`/settings/${id}`)} label="Settings sections" />
         {active.element}

@@ -71,7 +71,7 @@ function HistoryList({ query, columns, emptyTitle }) {
 }
 
 function PatientActions({ patient, appointments, admissions }) {
-  const { can } = useAuth();
+  const { can, canDo } = useAuth();
   const print = usePrint();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
@@ -87,7 +87,7 @@ function PatientActions({ patient, appointments, admissions }) {
     <>
       <Button variant="secondary" icon={Printer} onClick={printProfile}>Print</Button>
       {can('PATIENT', 'WRITE') && <Button variant="secondary" icon={Pencil} to={`/patients/${patient.id}/edit`}>Edit</Button>}
-      {can('APPOINTMENT', 'WRITE') && <Button variant="secondary" icon={CalendarPlus} to={`/appointments/new?patientId=${patient.id}`}>Book appointment</Button>}
+      {can('APPOINTMENT', 'WRITE') && canDo('APPOINTMENT_BOOK') && <Button variant="secondary" icon={CalendarPlus} to={`/appointments/new?patientId=${patient.id}`}>Book appointment</Button>}
       {can('IPD', 'WRITE') && <Button variant="secondary" icon={BedDouble} to={`/ipd/admit?patientId=${patient.id}`}>Admit</Button>}
       {can('PATIENT', 'WRITE') && <Button variant="ghost" icon={Trash2} onClick={() => setConfirming(true)} aria-label="Delete patient" className="text-rose-600 hover:bg-rose-50 hover:text-rose-700" />}
       <ConfirmDialog

@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, LogOut, Menu } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { initials } from '../../utils/format';
+import { ROLE_OPTIONS } from '../../utils/options';
+
+const roleLabel = (role) => ROLE_OPTIONS.find((r) => r.value === role)?.label || 'Staff';
 
 function UserMenu() {
   const { user, logout } = useAuth();
@@ -21,7 +24,7 @@ function UserMenu() {
         <span className="flex size-8 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800">{initials(user?.fullName)}</span>
         <span className="hidden text-left sm:block">
           <span className="block text-sm font-medium text-slate-800">{user?.fullName}</span>
-          <span className="block text-xs text-slate-500">{user?.role === 'ADMIN' ? 'Administrator' : 'Staff'}</span>
+          <span className="block text-xs text-slate-500">{roleLabel(user?.role)}</span>
         </span>
         <ChevronDown className="size-4 text-slate-400" aria-hidden />
       </button>

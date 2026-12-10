@@ -1,5 +1,5 @@
 import {
-  Ban, BedDouble, CalendarClock, CheckCircle2, CircleDashed, Clock,
+  ArrowUpCircle, Ban, BedDouble, CalendarClock, CheckCircle2, CircleDashed, Clock,
   LogOut, Repeat, Stethoscope, Trash2, UserCheck, UserX, Wrench,
 } from 'lucide-react';
 
@@ -12,6 +12,15 @@ const STATUS = {
     SCHEDULED: { label: 'Waiting', tone: 'sky', icon: CalendarClock },
     COMPLETED: { label: 'Completed', tone: 'emerald', icon: CheckCircle2 },
   },
+  walkIn: {
+    PENDING: { label: 'Pending', tone: 'amber', icon: Clock },
+    ACCEPTED: { label: 'Accepted', tone: 'sky', icon: CheckCircle2 },
+    CHECKED_IN: { label: 'Checked in', tone: 'emerald', icon: UserCheck },
+    DEFERRED: { label: 'Deferred', tone: 'violet', icon: CalendarClock },
+    DECLINED: { label: 'Declined', tone: 'rose', icon: Ban },
+    COMPLETED: { label: 'Completed', tone: 'slate', icon: CheckCircle2 },
+    CANCELLED: { label: 'Cancelled', tone: 'slate', icon: Ban },
+  },
   visit: {
     CONSULTATION: { label: 'Consultation', tone: 'violet', icon: Stethoscope },
     FOLLOW_UP: { label: 'Follow-up', tone: 'teal', icon: Repeat },
@@ -23,6 +32,10 @@ const STATUS = {
   },
   flag: {
     DELETE_PENDING: { label: 'Delete requested', tone: 'rose', icon: Trash2 },
+  },
+  priority: {
+    REQUESTED: { label: 'Priority requested', tone: 'emerald', icon: ArrowUpCircle },
+    ACKNOWLEDGED: { label: 'Priority · Next', tone: 'emerald', icon: CheckCircle2 },
   },
   ipd: {
     ADMITTED: { label: 'Admitted', tone: 'sky', icon: BedDouble },

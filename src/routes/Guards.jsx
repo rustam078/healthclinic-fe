@@ -35,8 +35,8 @@ export function HomeRedirect({ children }) {
 }
 
 /** Shows the page only when the role has at least one of the actions (Settings -> Permissions). */
-export function RequireAction({ actions, children }) {
+export function RequireAction({ actions, title = "You don't have access to this page", children }) {
   const { canDo } = useAuth();
   if (actions.some(canDo)) return children;
-  return <EmptyState icon={ShieldAlert} title="You don't have access to prescriptions" message="Ask your administrator if you need access." />;
+  return <EmptyState icon={ShieldAlert} title={title} message="Ask your administrator if you need access." />;
 }

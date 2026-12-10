@@ -7,7 +7,7 @@ import { inkToDataUrl, parseStrokes } from './ink';
 
 /** Heights of the fixed parts of the sheet (CSS px) so the writing area fills the rest of the page. */
 const BLOCKS = { band: 72, closing: 80, footer: 64, borders: 48 };
-export const WEIGHT_BOX = { width: 100, height: 30 };
+export const WEIGHT_BOX = { width: 80, height: 24 };
 export const SIGNATURE_RATIO = 0.3;
 
 /** Size of the handwriting area; identical on the pad, in print and in the Settings preview. */
@@ -63,12 +63,12 @@ function PrescriptionHeader({ template, settings, doctor }) {
  * Body of the prescription: patient box (with the handwritten weight), the plain writing area (`rx`),
  * follow-up and free-follow-up validity with the fee reminder, and the doctor's saved signature.
  */
-export default function PrescriptionContent({ template, appointment, followUpDate, rx, weight }) {
+export default function PrescriptionContent({ template, appointment, followUpDate, rx, weight, hasWeightInk = false }) {
   const doctor = useClinicDoctor();
   const area = rxArea(template);
   return (
     <div className="flex flex-1 flex-col">
-      <PatientBox appointment={appointment} weight={weight} />
+      <PatientBox appointment={appointment} weight={weight} hasWeightInk={hasWeightInk} />
       <div className="relative" style={{ width: area.width, height: area.height }}>{rx}</div>
       <div className="mt-auto flex items-end justify-between gap-4 pb-1" style={{ minHeight: BLOCKS.closing }}>
         <p className="text-sm text-slate-700"><span className="font-semibold">Follow-up:</span> {followUpDate ? formatDate(followUpDate) : 'As needed'}</p>
@@ -80,17 +80,26 @@ export default function PrescriptionContent({ template, appointment, followUpDat
 
 const SEX = { MALE: 'M', FEMALE: 'F', OTHER: 'O' };
 
-/** Full-width patient strip: 5 columns, closed by a bold bottom rule. */
-function PatientBox({ appointment, weight }) {
+/** Full-width patient strip: 6 columns including Wt (kg) and Temp (°F), closed by a bold bottom rule. */
+function PatientBox({ appointment, weight, hasWeightInk }) {
+  const showRecordedWeight = !hasWeightInk && appointment.weightKg != null;
   return (
-    <div className="mb-2 grid grid-cols-[1.4fr_1.3fr_0.9fr_auto_1.9fr] items-start gap-x-4 border-b-2 border-slate-800 pb-2" style={{ height: BLOCKS.band - 8 }}>
+    <div className="mb-2 grid grid-cols-[1.3fr_1.2fr_0.9fr_auto_auto_1.5fr] items-start gap-x-3 border-b-2 border-slate-800 pb-2" style={{ height: BLOCKS.band - 8 }}>
       <Field label="Patient" value={appointment.patientName} sub={appointment.patientCode} />
       <Field label="Age / sex" value={[shortAge(appointment.patientDateOfBirth) || appointment.patientAgeText, SEX[appointment.patientGender]].filter(Boolean).join(' / ') || '—'} sub={appointment.patientPhone} />
       <Field label="Date" value={formatDate(appointment.appointmentDate)} />
       <div>
         <p className="text-[10px] tracking-wide text-slate-500 uppercase">Wt (kg)</p>
-        <div className="relative" style={WEIGHT_BOX}>{weight}</div>
+        <div className="relative" style={WEIGHT_BOX}>
+          {showRecordedWeight && (
+            <span className="pointer-events-none absolute inset-0 flex items-center text-sm font-semibold text-slate-900">
+              {appointment.weightKg}
+            </span>
+          )}
+          {weight}
+        </div>
       </div>
+      <Field label="Temp (°F)" value={appointment.temperatureF != null ? `${appointment.temperatureF}°F` : '—'} />
       <div className="min-w-0">
         <p className="text-[10px] tracking-wide text-slate-500 uppercase">Address</p>
         <p className="line-clamp-2 text-xs leading-snug font-medium text-slate-900">{appointment.patientAddress || '—'}</p>

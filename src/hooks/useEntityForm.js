@@ -6,8 +6,8 @@ import { applyServerErrors, toPayload } from '../utils/validation';
  * react-hook-form + zod + a save mutation in one place.
  * `transform` adapts form values to the API payload; backend field errors are shown on the fields.
  */
-export function useEntityForm({ schema, defaultValues, mutation, transform = (values) => values }) {
-  const form = useForm({ resolver: zodResolver(schema), defaultValues, mode: 'onTouched' });
+export function useEntityForm({ schema, defaultValues, mutation, mode = 'onTouched', transform = (values) => values }) {
+  const form = useForm({ resolver: zodResolver(schema), defaultValues, mode });
 
   const save = form.handleSubmit(async (values) => {
     try {

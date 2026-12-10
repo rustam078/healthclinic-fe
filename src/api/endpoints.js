@@ -12,6 +12,14 @@ export const appointmentsApi = {
   ...createResource('appointments'),
   preview: (params) => data(client.get('/appointments/preview', { params: cleanParams(params) })),
   requestDelete: (id) => client.post(`/appointments/${id}/delete-request`),
+  requestPriority: (id) => data(client.post(`/appointments/${id}/priority`)),
+  acknowledgePriority: (id) => data(client.patch(`/appointments/${id}/priority/acknowledge`)),
+  cancelPriority: (id) => data(client.delete(`/appointments/${id}/priority`)),
+};
+export const walkInsApi = {
+  ...createResource('walk-ins'),
+  respond: (id, body) => data(client.patch(`/walk-ins/${id}/respond`, body)),
+  updateNote: (id, note) => data(client.patch(`/walk-ins/${id}/note`, { note })),
 };
 export const deleteRequestsApi = createResource('appointment-delete-requests');
 export const prescriptionApi = {
