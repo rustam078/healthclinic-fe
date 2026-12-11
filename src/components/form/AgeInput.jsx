@@ -15,7 +15,7 @@ const PARTS = [
  * Date of birth OR age (years / months / days) - whichever the parent knows. Typing an age such as
  * 0 years 5 months 18 days fills the date of birth; picking a date fills the age. Both stay in sync.
  */
-export default function AgeInput({ value, onChange, error, compact = false }) {
+export default function AgeInput({ value, onChange, error, compact = false, required = false }) {
   const id = useId();
   const [parts, setParts] = useState(() => toStrings(ageParts(value)));
   const emitted = useRef(value);
@@ -39,7 +39,9 @@ export default function AgeInput({ value, onChange, error, compact = false }) {
   return (
     <fieldset>
       <div className="mb-1 flex items-center justify-between gap-2">
-        <legend className="text-sm font-medium text-slate-700">Date of birth or age</legend>
+        <legend className="text-sm font-medium text-slate-700">
+          Date of birth or age{required && <span className="ml-0.5 text-rose-600" aria-hidden>*</span>}
+        </legend>
         {compact && value && !error && (
           <span className="text-xs font-medium text-brand-700">{ageText(value)}</span>
         )}

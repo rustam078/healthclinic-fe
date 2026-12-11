@@ -1,6 +1,6 @@
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
-  BedDouble, Building2, FileText, Palette, ShieldCheck, Stethoscope, UserCog,
+  Activity, BedDouble, Building2, FileText, Palette, ShieldCheck, Stethoscope, UserCog,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/layout/PageHeader';
@@ -10,6 +10,7 @@ import BrandingSection from './BrandingSection';
 import TemplateSection from './TemplateSection';
 import DoctorSection from './DoctorSection';
 import RoomsSection from './RoomsSection';
+import IpdServicesSection from './IpdServicesSection';
 import UsersSection from './UsersSection';
 import PermissionsSection from './PermissionsSection';
 
@@ -19,6 +20,7 @@ const SECTIONS = [
   { id: 'templates', label: 'Templates', icon: FileText, element: <TemplateSection /> },
   { id: 'doctor', label: 'Doctor & fees', icon: Stethoscope, element: <DoctorSection /> },
   { id: 'rooms', label: 'Rooms & beds', icon: BedDouble, element: <RoomsSection /> },
+  { id: 'ipd-services', label: 'IPD services', icon: Activity, element: <IpdServicesSection /> },
   { id: 'users', label: 'Users', icon: UserCog, element: <UsersSection />, adminOnly: true },
   { id: 'permissions', label: 'Permissions', icon: ShieldCheck, element: <PermissionsSection />, adminOnly: true },
 ];

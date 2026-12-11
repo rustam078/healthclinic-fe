@@ -2,12 +2,11 @@ import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLiveList } from '../../hooks/useLiveList';
 import {
-  ArrowUpCircle, CalendarDays, CalendarPlus, Check, CheckCircle2, Eye, FileText, NotebookPen, X,
+  ArrowUpCircle, CalendarDays, CalendarPlus, Check, CheckCircle2, FileText, NotebookPen, UserX, X,
 } from 'lucide-react';
 import { appointmentsApi } from '../../api/endpoints';
 import { useList } from '../../hooks/useResource';
 import { useFilters } from '../../hooks/useFilters';
-import { useClinicSettings } from '../../hooks/useClinicSettings';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import ResourceList from '../../components/data/ResourceList';
@@ -39,7 +38,6 @@ export default function AppointmentList({ onCount }) {
   const query = useList(appointmentsApi, filters, useLiveList());
   const total = query.data?.totalElements;
   useEffect(() => { if (total != null) onCount?.(total); }, [total, onCount]);
-  const { data: settings } = useClinicSettings();
   const toast = useToast();
   const actions = useAppointmentActions();
   const seenPriorityRef = useRef(new Set());
@@ -104,8 +102,12 @@ export default function AppointmentList({ onCount }) {
           className="text-slate-500 hover:bg-slate-100"
           aria-label={`Cancel priority for ${row.patientName}`} title="Cancel priority" />
       )}
+      {actions.canMarkNoShow(row) && (
+        <Button size="icon" variant="ghost" icon={UserX} onClick={() => actions.askMarkNoShow(row)}
+          className="text-slate-600 hover:bg-slate-100"
+          aria-label={`Mark missed for ${row.patientName}`} title="Mark missed (no-show)" />
+      )}
       <RxButton row={row} canWrite={actions.canWrite(row)} canView={actions.canViewRx(row)} />
-      <Button size="icon" variant="ghost" icon={Eye} onClick={() => openView(row.id)} aria-label={`View ${row.patientName}`} title="View details" />
     </div>
   );
 
@@ -122,11 +124,13 @@ export default function AppointmentList({ onCount }) {
       )}
       <ResourceList
         query={query}
-        columns={appointmentColumns({ actions: rowActions, nextId, currency: settings?.currencySymbol, omit: filters.from === filters.to && filters.from ? ['appointmentDate'] : [] })}
+        columns={appointmentColumns({ actions: rowActions, nextId, omit: filters.from === filters.to && filters.from ? ['appointmentDate'] : [] })}
+        compact
         toolbar={<Toolbar filters={filters} setFilters={setFilters} />}
         empty={<Empty canBook={canBook} />}
         rowClassName={(row) => (row.priorityStatus ? 'border-l-4 border-l-emerald-600 bg-emerald-50/70 hover:bg-emerald-100/60' : '')}
         caption="Appointments"
+        className="min-h-[26rem] md:min-h-[calc(100dvh-14.5rem)]"
         onRowClick={(row) => openView(row.id)}
         onPageChange={(page) => setFilters({ page })}
       />

@@ -1,5 +1,6 @@
-import { useId } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Dices } from 'lucide-react';
+import DropdownSelect from '../ui/DropdownSelect';
 
 export const controlClass = (error) =>
   `block w-full rounded-lg border bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400
@@ -8,16 +9,19 @@ export const controlClass = (error) =>
   }`;
 
 /** Label + control + hint/error. Children receive the generated id and aria attributes. */
-export function FormField({ label, error, hint, required, className = '', children }) {
+export function FormField({ label, labelRight, error, hint, required, className = '', children }) {
   const id = useId();
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   return (
     <div className={className}>
       {label && (
-        <label htmlFor={id} className="mb-1 block text-sm font-medium text-slate-700">
-          {label}
-          {required && <span className="ml-0.5 text-rose-600" aria-hidden>*</span>}
-        </label>
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <label htmlFor={id} className="block text-sm font-medium text-slate-700">
+            {label}
+            {required && <span className="ml-0.5 text-rose-600" aria-hidden>*</span>}
+          </label>
+          {labelRight && <span className="text-xs text-slate-400 tabular-nums">{labelRight}</span>}
+        </div>
       )}
       {children({ id, 'aria-invalid': Boolean(error), 'aria-describedby': describedBy, 'aria-required': required })}
       {error && <p id={`${id}-error`} className="mt-1 text-xs text-rose-600">{error}</p>}
@@ -27,9 +31,9 @@ export function FormField({ label, error, hint, required, className = '', childr
 }
 
 /** trailing: a small button shown inside the input on the right (e.g. RandomPhoneButton). */
-export function TextField({ label, error, hint, required, className, trailing, ...inputProps }) {
+export function TextField({ label, labelRight, error, hint, required, className, trailing, ...inputProps }) {
   return (
-    <FormField label={label} error={error} hint={hint} required={required} className={className}>
+    <FormField label={label} labelRight={labelRight} error={error} hint={hint} required={required} className={className}>
       {(aria) => (
         <div className="relative">
           <input type="text" className={`${controlClass(error)} h-10 ${trailing ? 'pr-11' : ''}`} {...aria} {...inputProps} />
@@ -59,19 +63,89 @@ export function TextAreaField({ label, error, hint, required, className, rows = 
   );
 }
 
-/** options: [{ value, label }] or groups [{ label, options: [...] }]. */
-export function SelectField({ label, error, hint, required, className, options = [], placeholder, ...selectProps }) {
+/**
+ * Custom UI select compatible with both controlled (`value` / `onChange`) and react-hook-form (`{...register}`).
+ * Options can be [{ value, label }] or grouped [{ label, options: [...] }].
+ */
+export function SelectField({
+  label, error, hint, required, className, options = [], placeholder,
+  value, defaultValue, onChange, onBlur, name, ref: forwardedRef, disabled,
+  'aria-label': ariaLabel,
+}) {
+  const selectRef = useRef(null);
+  const isControlled = value !== undefined;
+  const [internalValue, setInternalValue] = useState(() => (defaultValue ?? ''));
+  const currentValue = isControlled ? (value ?? '') : internalValue;
+
+  const setRefs = (el) => {
+    selectRef.current = el;
+    if (typeof forwardedRef === 'function') forwardedRef(el);
+    else if (forwardedRef) forwardedRef.current = el;
+  };
+
+  useLayoutEffect(() => {
+    if (!isControlled && selectRef.current) {
+      const domVal = selectRef.current.value ?? '';
+      if (domVal !== internalValue) setInternalValue(domVal);
+    }
+  });
+
+  const flatGroups = options.some((opt) => opt.options) ? options : null;
+  const flatOptions = flatGroups ? [] : options;
+
+  const handleSelect = (nextVal) => {
+    if (!isControlled) setInternalValue(nextVal);
+    if (selectRef.current) {
+      selectRef.current.value = nextVal;
+      onChange?.({ target: selectRef.current, currentTarget: selectRef.current, type: 'change' });
+    } else {
+      onChange?.({ target: { name, value: nextVal }, currentTarget: { name, value: nextVal }, type: 'change' });
+    }
+  };
+
+  const handleBlur = () => {
+    if (onBlur && selectRef.current) {
+      onBlur({ target: selectRef.current, currentTarget: selectRef.current, type: 'blur' });
+    }
+  };
+
   return (
     <FormField label={label} error={error} hint={hint} required={required} className={className}>
       {(aria) => (
-        <select className={`${controlClass(error)} h-10 pr-8`} {...aria} {...selectProps}>
-          {placeholder !== undefined && <option value="">{placeholder}</option>}
-          {options.map((option) => (option.options ? (
-            <optgroup key={option.label} label={option.label}>
-              {option.options.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-            </optgroup>
-          ) : <option key={option.value} value={option.value}>{option.label}</option>))}
-        </select>
+        <div className="relative">
+          <select
+            ref={setRefs}
+            name={name}
+            disabled={disabled}
+            tabIndex={-1}
+            aria-hidden="true"
+            className="sr-only pointer-events-none"
+            {...(isControlled ? { value: value ?? '', onChange: () => {} } : { defaultValue })}
+          >
+            {placeholder !== undefined && <option value="">{placeholder}</option>}
+            {options.map((option) => (option.options ? (
+              <optgroup key={option.label} label={option.label}>
+                {option.options.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+              </optgroup>
+            ) : <option key={option.value} value={option.value}>{option.label}</option>))}
+          </select>
+          <DropdownSelect
+            id={aria.id}
+            value={currentValue}
+            onChange={handleSelect}
+            onBlur={handleBlur}
+            options={flatOptions}
+            groups={flatGroups || []}
+            placeholder={placeholder}
+            placeholderMuted
+            disabled={disabled}
+            error={Boolean(error)}
+            ariaLabel={ariaLabel || label}
+            ariaInvalid={aria['aria-invalid']}
+            ariaDescribedBy={aria['aria-describedby']}
+            ariaRequired={aria['aria-required']}
+          />
+        </div>
       )}
     </FormField>
   );
@@ -109,7 +183,15 @@ export function LookupSelect({ loading, label, required, ...props }) {
   if (loading) {
     return (
       <FormField label={label} required={required}>
-        {(aria) => <select disabled className={`${controlClass()} h-10`} {...aria}><option>Loading…</option></select>}
+        {(aria) => (
+          <DropdownSelect
+            id={aria.id}
+            disabled
+            placeholder="Loading…"
+            placeholderMuted
+            ariaLabel={label}
+          />
+        )}
       </FormField>
     );
   }

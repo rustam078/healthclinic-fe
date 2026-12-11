@@ -34,13 +34,15 @@ export default function PatientPicker({ selected, onSelect, error, label = 'Pati
 
 function SelectedPatient({ patient, onClear }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-brand-100 bg-brand-50 px-3 py-2">
-      <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-slate-900">{patient.fullName}</p>
-        <p className="truncate text-xs text-slate-600">{patient.patientCode} · {patient.phone}</p>
-      </div>
+    <div className="flex h-10 items-center justify-between gap-3 rounded-lg border border-brand-100 bg-brand-50 px-3">
+      <p className="min-w-0 truncate text-sm font-medium text-slate-900">
+        {patient.fullName}
+        <span className="ml-1.5 text-xs font-normal text-slate-600">
+          {[patient.patientCode, patient.phone].filter(Boolean).join(' · ')}
+        </span>
+      </p>
       {onClear && (
-        <button type="button" onClick={onClear} className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-600 hover:bg-white">
+        <button type="button" onClick={onClear} className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-600 hover:bg-white">
           <X className="size-3.5" aria-hidden /> Change
         </button>
       )}

@@ -2,22 +2,25 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  CheckCircle2, CloudCheck, CloudOff, Loader2, Maximize2, Minimize2, Printer,
+  ArrowLeft, BedDouble, CheckCircle2, ChevronLeft, ChevronRight, CloudCheck, CloudOff,
+  History, Loader2, Maximize2, Minimize2, Printer,
 } from 'lucide-react';
-import { appointmentsApi, prescriptionApi, templatesApi } from '../../../api/endpoints';
+import { appointmentsApi, ipdApi, prescriptionApi, templatesApi } from '../../../api/endpoints';
 import { useApiMutation, useItem } from '../../../hooks/useResource';
 import { useClinicSettings } from '../../../hooks/useClinicSettings';
 import { usePrint } from '../../../context/PrintContext';
 import { useAuth } from '../../../context/AuthContext';
 import PageHeader from '../../../components/layout/PageHeader';
 import DateField from '../../../components/form/DateField';
+import StatusBadge from '../../../components/ui/StatusBadge';
 import { QueryState } from '../../../components/ui/States';
 import { RequireAction } from '../../../routes/Guards';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog';
 import Button from '../../../components/ui/Button';
-import { addDays, isoDate } from '../../../utils/format';
+import { addDays, formatDate, isoDate } from '../../../utils/format';
 import InkCanvas from './InkCanvas';
 import PadToolbar from './PadToolbar';
+import PastPrescriptionsDrawer from './PastPrescriptionsDrawer';
 import PrescriptionPrint from './PrescriptionPrint';
 import PrescriptionContent, { PrescriptionDocument, WEIGHT_BOX, rxArea } from './PrescriptionSheet';
 import { COLORS, SIZES, hasInk, parseStrokes } from './ink';
@@ -31,7 +34,14 @@ export default function PrescriptionPage() {
   const allowed = canDo('PRESCRIPTION_VIEW') || canDo('APPOINTMENT_COMPLETE');
   const appointment = useItem(appointmentsApi, id);
   const template = useQuery({ queryKey: [templatesApi.key, 'PRESCRIPTION'], queryFn: () => templatesApi.get('PRESCRIPTION') });
-  const prescription = useQuery({ queryKey: [appointmentsApi.key, 'prescription', id], queryFn: () => prescriptionApi.get(id), staleTime: 0, enabled: allowed });
+  const prescription = useQuery({
+    queryKey: [appointmentsApi.key, 'prescription', id],
+    queryFn: () => prescriptionApi.get(id),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: 'always',
+    enabled: allowed,
+  });
   return (
     <RequireAction actions={['PRESCRIPTION_VIEW', 'APPOINTMENT_COMPLETE']} title="You don't have access to prescriptions">
       <QueryState query={appointment}>
@@ -49,15 +59,41 @@ function Pad({ appointment, template, prescription }) {
   const navigate = useNavigate();
   const print = usePrint();
   const queryClient = useQueryClient();
+  const { can } = useAuth();
   const { data: settings } = useClinicSettings();
+  const canAdmit = can('IPD', 'WRITE');
+  const activeIpdQuery = useQuery({
+    queryKey: [ipdApi.key, 'active-patient', appointment.patientId],
+    queryFn: () => ipdApi.list({ patientId: appointment.patientId, status: 'ADMITTED', size: 1 }),
+    enabled: Boolean(appointment.patientId) && can('IPD', 'READ'),
+  });
+  const activeIpd = activeIpdQuery.data?.content?.[0];
   const ink = useInkHistory({ rx: parseStrokes(prescription.strokes), wt: parseStrokes(prescription.weightStrokes) });
   const [followUpDate, setFollowUpDate] = useState(prescription.followUpDate || '');
   const pad = usePadTools();
   const [confirmClear, setConfirmClear] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [admitting, setAdmitting] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [viewingPastId, setViewingPastId] = useState(null);
+  const [switching, setSwitching] = useState(false);
+  const historyQuery = useQuery({
+    queryKey: [appointmentsApi.key, 'prescription-history', appointment.id],
+    queryFn: () => prescriptionApi.history(appointment.id),
+    enabled: Boolean(appointment.id),
+  });
+  const history = historyQuery.data || [];
+  const viewingIndex = history.findIndex((item) => item.appointmentId === viewingPastId);
+  const viewingPast = viewingIndex >= 0 ? history[viewingIndex] : null;
   const editable = prescription.editable;
   const body = { strokes: JSON.stringify(ink.state.rx), weightStrokes: JSON.stringify(ink.state.wt), followUpDate: followUpDate || null };
-  const autosave = useAutosave(body, (payload) => prescriptionApi.save(appointment.id, payload), { enabled: editable });
+  const saveDraft = async (payload) => {
+    const saved = await prescriptionApi.save(appointment.id, payload);
+    queryClient.setQueryData([appointmentsApi.key, 'prescription', String(appointment.id)], saved);
+    queryClient.invalidateQueries({ queryKey: [appointmentsApi.key, 'prescription-history'] });
+    return saved;
+  };
+  const autosave = useAutosave(body, saveDraft, { enabled: editable && !viewingPast });
 
   useEffect(() => {
     if (!expanded) return undefined;
@@ -71,24 +107,88 @@ function Pad({ appointment, template, prescription }) {
   }, [expanded]);
 
   const inkProps = { tool: pad.tool, color: pad.color, size: pad.size, readOnly: !editable, allowFinger: pad.allowFinger, onPenDetected: pad.penDetected };
-  const printNow = () => print({
-    type: 'PRESCRIPTION', date: appointment.appointmentDate, document: PrescriptionDocument, documentProps: { validUntil: prescription.validUntil },
-    content: <PrescriptionPrint template={template} appointment={appointment} strokes={ink.state.rx} weightStrokes={ink.state.wt} followUpDate={followUpDate} validUntil={prescription.validUntil} />,
-  });
+  const printNow = () => {
+    if (viewingPast) {
+      print({
+        type: 'PRESCRIPTION', date: viewingPast.appointmentDate, document: PrescriptionDocument, documentProps: { validUntil: viewingPast.validUntil },
+        content: <PrescriptionPrint template={template} appointment={viewingPast} strokes={parseStrokes(viewingPast.strokes)} weightStrokes={parseStrokes(viewingPast.weightStrokes)} followUpDate={viewingPast.followUpDate} validUntil={viewingPast.validUntil} />,
+      });
+      return;
+    }
+    print({
+      type: 'PRESCRIPTION', date: appointment.appointmentDate, document: PrescriptionDocument, documentProps: { validUntil: prescription.validUntil },
+      content: <PrescriptionPrint template={template} appointment={appointment} strokes={ink.state.rx} weightStrokes={ink.state.wt} followUpDate={followUpDate} validUntil={prescription.validUntil} />,
+    });
+  };
   const complete = useApiMutation(() => prescriptionApi.complete(appointment.id, body), {
     success: appointment.status === 'COMPLETED' ? 'Prescription updated' : 'Prescription saved · appointment completed',
     invalidate: [appointmentsApi.key, 'activity', 'dashboard'],
     onSuccess: (saved, withPrint) => {
       autosave.markSaved();
+      queryClient.setQueryData([appointmentsApi.key, 'prescription', String(appointment.id)], saved);
       queryClient.invalidateQueries({ queryKey: [appointmentsApi.key] });
       setExpanded(false);
       if (withPrint) printNow(); else navigate('/appointments');
     },
   });
 
+  const openHistoryVisit = async (pastId) => {
+    if (!viewingPast && editable) {
+      setSwitching(true);
+      try {
+        await saveDraft(body);
+        autosave.markSaved();
+      } finally {
+        setSwitching(false);
+      }
+    }
+    setViewingPastId(pastId);
+    setHistoryOpen(false);
+  };
+
+  const goToAdmit = async () => {
+    setAdmitting(true);
+    try {
+      if (editable) {
+        await saveDraft(body);
+        autosave.markSaved();
+      }
+      setExpanded(false);
+      const returnTo = encodeURIComponent(`/appointments/${appointment.id}/prescription`);
+      navigate(`/ipd/admit?patientId=${appointment.patientId}&lockPatient=1&returnTo=${returnTo}`);
+    } finally {
+      setAdmitting(false);
+    }
+  };
+
   const actionsBar = (
     <div className="flex flex-wrap items-center gap-2">
-      {editable && <SaveStatus status={autosave.status} />}
+      {!viewingPast && editable && <SaveStatus status={autosave.status} />}
+      {history.length > 0 && (
+        <Button
+          size="sm"
+          variant={viewingPast ? 'secondary' : 'secondary'}
+          icon={History}
+          loading={switching}
+          onClick={() => setHistoryOpen(true)}
+        >
+          Past Rx ({history.length})
+        </Button>
+      )}
+      {viewingPast && (
+        <Button size="sm" icon={ArrowLeft} onClick={() => setViewingPastId(null)}>
+          Back to current Rx
+        </Button>
+      )}
+      {!viewingPast && (activeIpd ? (
+        <Button size="sm" variant="secondary" icon={BedDouble} to={`/ipd/${activeIpd.id}`}>
+          Admitted ({activeIpd.ipdCode})
+        </Button>
+      ) : canAdmit && (
+        <Button size="sm" variant="secondary" icon={BedDouble} loading={admitting} onClick={goToAdmit}>
+          Admit
+        </Button>
+      ))}
       <Button
         size="sm"
         variant="secondary"
@@ -98,21 +198,73 @@ function Pad({ appointment, template, prescription }) {
       >
         {expanded ? 'Exit full pad' : 'Full pad'}
       </Button>
-      <PadActions editable={editable} appointment={appointment} saving={complete.isPending} onComplete={complete.mutate} onPrint={printNow} />
+      {viewingPast ? (
+        <Button size="sm" variant="secondary" icon={Printer} onClick={printNow}>Print</Button>
+      ) : (
+        <PadActions editable={editable} appointment={appointment} saving={complete.isPending} onComplete={complete.mutate} onPrint={printNow} />
+      )}
     </div>
   );
 
-  const toolsBar = editable ? (
-    <div className={expanded
-      ? 'no-print flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-1.5'
-      : 'no-print sticky top-16 z-10 mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 shadow-xs backdrop-blur'}
-    >
+  const barWrap = expanded
+    ? 'no-print flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-1.5'
+    : 'no-print sticky top-16 z-10 mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 shadow-xs backdrop-blur';
+
+  const toolsBar = viewingPast ? (
+    <div className={barWrap}>
+      <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+        <span className="font-semibold text-amber-800">Past Rx: {formatDate(viewingPast.appointmentDate)}</span>
+        <StatusBadge domain="visit" value={viewingPast.type} />
+        <StatusBadge domain="appointment" value={viewingPast.status} />
+        {(viewingPast.weightKg != null || viewingPast.temperatureF != null) && (
+          <span className="text-xs text-slate-500">
+            {[viewingPast.weightKg != null && `Wt ${viewingPast.weightKg} kg`, viewingPast.temperatureF != null && `${viewingPast.temperatureF}°F`].filter(Boolean).join(' · ')}
+          </span>
+        )}
+      </div>
+      <div className="flex items-center gap-1.5">
+        <Button
+          size="sm"
+          variant="secondary"
+          icon={ChevronLeft}
+          disabled={viewingIndex >= history.length - 1}
+          onClick={() => openHistoryVisit(history[viewingIndex + 1].appointmentId)}
+          title="Older prescription"
+        >
+          Older
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          icon={ChevronRight}
+          disabled={viewingIndex <= 0}
+          onClick={() => openHistoryVisit(history[viewingIndex - 1].appointmentId)}
+          title="Newer prescription"
+        >
+          Newer
+        </Button>
+      </div>
+    </div>
+  ) : editable ? (
+    <div className={barWrap}>
       <PadToolbar pad={pad} ink={ink} onClear={() => setConfirmClear(true)} />
       <FollowUpPicker appointment={appointment} value={followUpDate} onChange={setFollowUpDate} />
     </div>
   ) : <ReadOnlyNote appointment={appointment} />;
 
-  const sheet = (
+  const sheet = viewingPast ? (
+    <ScaledSheet width={template.pageWidth} maxScale={expanded ? 1.9 : 1.65}>
+      <PrescriptionDocument template={template} settings={settings} date={viewingPast.appointmentDate} validUntil={viewingPast.validUntil}>
+        <PrescriptionPrint
+          template={template}
+          appointment={viewingPast}
+          strokes={parseStrokes(viewingPast.strokes)}
+          weightStrokes={parseStrokes(viewingPast.weightStrokes)}
+          followUpDate={viewingPast.followUpDate}
+        />
+      </PrescriptionDocument>
+    </ScaledSheet>
+  ) : (
     <ScaledSheet width={template.pageWidth} maxScale={expanded ? 1.9 : 1.65}>
       <PrescriptionDocument template={template} settings={settings} date={appointment.appointmentDate} validUntil={prescription.validUntil}>
         <PrescriptionContent
@@ -153,6 +305,16 @@ function Pad({ appointment, template, prescription }) {
       )}
       <ConfirmDialog open={confirmClear} onClose={() => setConfirmClear(false)} onConfirm={() => { ink.clear(); setConfirmClear(false); }} danger
         title="Clear the page?" message="Everything written on this prescription will be removed. You can still undo it." confirmLabel="Clear page" />
+      <PastPrescriptionsDrawer
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        history={history}
+        template={template}
+        currentAppointment={appointment}
+        viewingPastId={viewingPastId}
+        onSelectPast={openHistoryVisit}
+        onBackToCurrent={() => setViewingPastId(null)}
+      />
     </>
   );
 }

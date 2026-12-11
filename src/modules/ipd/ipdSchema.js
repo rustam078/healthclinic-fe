@@ -8,30 +8,40 @@ export const admissionSchema = z.object({
   patientId: requiredId('Patient'),
   bedId: requiredId('Bed'),
   admittedAt: requiredDate('Admission date and time'),
-  expectedDischargeDate: z.string().optional(),
   reason: requiredText('Reason for admission'),
-  notes: optionalText('Notes', 1000),
-}).refine(
-  (values) => !values.expectedDischargeDate || values.expectedDischargeDate >= values.admittedAt.slice(0, 10),
-  { path: ['expectedDischargeDate'], message: 'Expected discharge cannot be before admission' },
-);
+});
 
 export function toAdmissionForm(admission, overrides = {}) {
   return {
     patientId: admission?.patientId ? String(admission.patientId) : '',
     bedId: admission?.bedId ? String(admission.bedId) : '',
     admittedAt: admission?.admittedAt?.slice(0, 16) || isoDateTime(),
-    expectedDischargeDate: admission?.expectedDischargeDate || '',
     reason: admission?.reason || '',
-    notes: admission?.notes || '',
     ...overrides,
   };
 }
 
-export function dischargeSchema(admittedAt) {
+export function transferSchema(currentBedId, minStartedAt) {
   return z.object({
-    dischargedAt: requiredDate('Discharge date and time').refine((value) => value >= admittedAt.slice(0, 16), 'Discharge cannot be before admission'),
+    bedId: requiredId('Target bed').refine((v) => v !== String(currentBedId), 'Select a different bed to shift the patient'),
+    transferredAt: requiredDate('Transfer date and time').refine(
+      (value) => !minStartedAt || value >= minStartedAt.slice(0, 16),
+      'Transfer cannot be before the current bed stay started',
+    ),
+    note: optionalText('Note', 500),
+  });
+}
+
+export function dischargeSchema(minAt) {
+  return z.object({
+    dischargedAt: requiredDate('Discharge date and time').refine((value) => value >= minAt.slice(0, 16), 'Discharge cannot be before admission or last bed shift'),
     dischargeCondition: requiredChoice('Condition at discharge'),
     dischargeSummary: requiredText('Discharge summary', 2000),
+    discountAmount: z.union([
+      z.literal(''),
+      z.coerce.number({ message: 'Enter a valid discount' }).min(0, 'Discount cannot be negative'),
+    ]).optional(),
+    paymentMethod: requiredChoice('Payment method'),
+    paymentReference: optionalText('Payment reference', 100),
   });
 }

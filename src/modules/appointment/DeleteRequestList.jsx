@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLiveList } from '../../hooks/useLiveList';
 import { Check, Inbox, X } from 'lucide-react';
-import { appointmentsApi, deleteRequestsApi } from '../../api/endpoints';
+import { appointmentsApi, deleteRequestsApi, transactionsApi } from '../../api/endpoints';
 import { useApiMutation, useList } from '../../hooks/useResource';
 import { useFilters } from '../../hooks/useFilters';
 import { useAuth } from '../../context/AuthContext';
@@ -29,7 +29,7 @@ export default function DeleteRequestList() {
   const [pending, setPending] = useState(null);
   const decide = useApiMutation(({ row, status }) => deleteRequestsApi.status(row.id, status), {
     success: () => DECISIONS[pending.status].success,
-    invalidate: [deleteRequestsApi.key, appointmentsApi.key, 'activity', 'dashboard'],
+    invalidate: [deleteRequestsApi.key, appointmentsApi.key, transactionsApi.key, 'activity', 'dashboard'],
     onSuccess: () => setPending(null),
   });
   const decision = pending && DECISIONS[pending.status];
@@ -53,6 +53,7 @@ export default function DeleteRequestList() {
         )}
         empty={<EmptyState icon={Inbox} title={filters.status === 'PENDING' ? 'No pending delete requests' : 'No requests found'} />}
         caption="Delete requests"
+        className="min-h-[26rem] md:min-h-[calc(100dvh-14.5rem)]"
         onPageChange={(page) => setFilters({ page })}
       />
       <ConfirmDialog

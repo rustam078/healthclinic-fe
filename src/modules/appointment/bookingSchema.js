@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  optionalText, requiredChoice, requiredDate, requiredPhone, requiredText, toPayload,
+  requiredChoice, requiredDate, requiredPhone, requiredText, toPayload,
 } from '../../utils/validation';
 import { isoDate } from '../../utils/format';
 
@@ -24,9 +24,10 @@ export const maxBookingDate = () => {
 export const bookingSchema = z.object({
   phone: requiredPhone(),
   fullName: requiredText('Name', 100),
+  emergencyContactName: requiredText('Parent name', 100),
   gender: requiredChoice('Sex'),
   dateOfBirth: z.string().optional().refine((value) => !value || value <= isoDate(), 'Date of birth cannot be in the future'),
-  address: optionalText('Address'),
+  address: requiredText('Address', 50),
   appointmentDate: requiredDate('Date')
     .refine((value) => value >= isoDate(), 'Date cannot be in the past')
     .refine((value) => value <= maxBookingDate(), 'Bookings are only open for this month and next month'),
@@ -35,7 +36,15 @@ export const bookingSchema = z.object({
 });
 
 export const emptyBooking = () => ({
-  phone: '', fullName: '', gender: '', dateOfBirth: '', address: '', appointmentDate: isoDate(), weightKg: '', temperatureF: '',
+  phone: '',
+  fullName: '',
+  emergencyContactName: '',
+  gender: '',
+  dateOfBirth: '',
+  address: '',
+  appointmentDate: isoDate(),
+  weightKg: '',
+  temperatureF: '',
 });
 
 /** Booking request: an existing patient (with any corrections) or a new patient, plus date and optional vitals. */
@@ -54,6 +63,7 @@ export function fromPatient(patient) {
   return {
     phone: patient.phone,
     fullName: patient.fullName,
+    emergencyContactName: patient.emergencyContactName || '',
     gender: patient.gender,
     dateOfBirth: patient.dateOfBirth || '',
     address: patient.address || '',

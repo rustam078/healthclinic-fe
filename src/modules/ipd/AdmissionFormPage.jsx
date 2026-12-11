@@ -8,18 +8,26 @@ import AdmissionForm from './AdmissionForm';
 
 export default function AdmissionFormPage() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const mutation = useSave(ipdApi, id, { invalidate: [bedsApi.key, 'rooms'], onSuccess: (saved) => navigate(id ? `/ipd/${saved.id}` : '/ipd') });
+  const returnTo = searchParams.get('returnTo');
+  const safeReturnTo = returnTo && returnTo.startsWith('/') ? returnTo : null;
+  const mutation = useSave(ipdApi, id, {
+    invalidate: [bedsApi.key, 'rooms'],
+    onSuccess: (saved) => navigate(safeReturnTo || `/ipd/${saved.id}`, { replace: true }),
+  });
   const title = id ? 'Edit admission' : 'Admit patient';
   const props = { mutation, onCancel: () => navigate(-1) };
 
   return (
-    <>
+    <div className="mx-auto max-w-4xl space-y-3">
       <PageHeader title={title} breadcrumbs={[{ label: 'IPD', to: '/ipd' }, { label: title }]} />
-      <Card className="mx-auto max-w-3xl">
-        <CardBody>{id ? <EditAdmission id={id} {...props} /> : <NewAdmission {...props} />}</CardBody>
+      <Card>
+        <CardBody className="p-4 sm:p-5">
+          {id ? <EditAdmission id={id} {...props} /> : <NewAdmission {...props} />}
+        </CardBody>
       </Card>
-    </>
+    </div>
   );
 }
 
@@ -31,6 +39,7 @@ function EditAdmission({ id, ...props }) {
         <AdmissionForm
           admission={admission}
           patient={{ id: admission.patientId, fullName: admission.patientName, patientCode: admission.patientCode, phone: admission.patientPhone }}
+          lockPatient
           {...props}
         />
       )}
@@ -38,12 +47,13 @@ function EditAdmission({ id, ...props }) {
   );
 }
 
-/** ?patientId= and ?bedId= pre-fill the form (from the patient profile or the bed board). */
+/** ?patientId=, ?bedId=, ?lockPatient=1 and ?returnTo= pre-fill the form (e.g. from prescription, patient profile or bed board). */
 function NewAdmission(props) {
   const [searchParams] = useSearchParams();
   const patientId = searchParams.get('patientId');
   const bedId = searchParams.get('bedId') || '';
+  const lockPatient = searchParams.get('lockPatient') === '1';
   const patientQuery = useItem(patientsApi, patientId);
   if (patientId && patientQuery.isPending) return <Spinner />;
-  return <AdmissionForm patient={patientQuery.data} initialValues={{ bedId }} {...props} />;
+  return <AdmissionForm patient={patientQuery.data} lockPatient={lockPatient && Boolean(patientQuery.data)} initialValues={{ bedId }} {...props} />;
 }

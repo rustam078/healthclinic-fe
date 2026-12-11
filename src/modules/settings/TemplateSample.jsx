@@ -43,9 +43,6 @@ const CONTENT = {
       </PrintSection>
     </>
   ),
-  PATIENT_PROFILE: () => (
-    <PrintSection title="Patient"><PrintFields columns={3} items={[...SAMPLE_PATIENT, { label: 'Gender', value: 'Female' }, { label: 'Age', value: '34' }, { label: 'Blood group', value: 'B+' }]} /></PrintSection>
-  ),
   REPORT: () => (
     <PrintSection title="Details">
       <PrintTable

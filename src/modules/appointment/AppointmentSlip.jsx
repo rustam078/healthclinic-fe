@@ -16,6 +16,7 @@ export default function AppointmentSlip({ appointment, settings }) {
       <PrintSection title="Patient">
         <PrintFields items={[
           { label: 'Name', value: appointment.patientName },
+          { label: 'Parent name', value: appointment.patientEmergencyContactName || '—' },
           { label: 'Patient ID', value: appointment.patientCode },
           { label: 'Age / sex', value: [appointment.patientAgeText, labelize(appointment.patientGender)].filter(Boolean).join(' · ') || '—' },
           { label: 'Mobile', value: appointment.patientPhone },

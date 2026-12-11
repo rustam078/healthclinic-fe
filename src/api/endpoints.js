@@ -8,10 +8,12 @@ export const patientsApi = createResource('patients');
 export const doctorsApi = { ...createResource('doctors'), clinic: () => data(client.get('/doctors/clinic')) };
 export const roomsApi = createResource('rooms');
 export const bedsApi = createResource('beds');
+export const ipdServicesApi = createResource('ipd-services');
 export const appointmentsApi = {
   ...createResource('appointments'),
   preview: (params) => data(client.get('/appointments/preview', { params: cleanParams(params) })),
   requestDelete: (id) => client.post(`/appointments/${id}/delete-request`),
+  markNoShow: (id) => data(client.patch(`/appointments/${id}/no-show`)),
   requestPriority: (id) => data(client.post(`/appointments/${id}/priority`)),
   acknowledgePriority: (id) => data(client.patch(`/appointments/${id}/priority/acknowledge`)),
   cancelPriority: (id) => data(client.delete(`/appointments/${id}/priority`)),
@@ -24,10 +26,22 @@ export const walkInsApi = {
 export const deleteRequestsApi = createResource('appointment-delete-requests');
 export const prescriptionApi = {
   get: (appointmentId) => data(client.get(`/appointments/${appointmentId}/prescription`)),
+  history: (appointmentId) => data(client.get(`/appointments/${appointmentId}/prescription/history`)),
   save: (appointmentId, body) => data(client.put(`/appointments/${appointmentId}/prescription`, body)),
   complete: (appointmentId, body) => data(client.post(`/appointments/${appointmentId}/prescription/complete`, body)),
 };
-export const ipdApi = createResource('ipd');
+export const ipdApi = {
+  ...createResource('ipd'),
+  transfer: (id, body) => data(client.post(`/ipd/${id}/transfer`, body)),
+  addChargesBatch: (id, body) => data(client.post(`/ipd/${id}/charges/batch`, body)),
+  removeCharge: (id, chargeId) => data(client.delete(`/ipd/${id}/charges/${chargeId}`)),
+  collectPayment: (id, body) => data(client.post(`/ipd/${id}/payments`, body)),
+};
+export const transactionsApi = {
+  key: 'transactions',
+  list: (params) => data(client.get('/transactions', { params: cleanParams(params) })),
+  summary: (params) => data(client.get('/transactions/summary', { params: cleanParams(params) })),
+};
 export const usersApi = createResource('users');
 
 export const activityApi = {

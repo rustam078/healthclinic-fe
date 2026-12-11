@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpCircle, Check, FileText, NotebookPen, Printer, Trash2, X } from 'lucide-react';
+import { ArrowUpCircle, Check, FileText, NotebookPen, Printer, Trash2, UserX, X } from 'lucide-react';
 import { appointmentsApi } from '../../api/endpoints';
 import { useItem } from '../../hooks/useResource';
 import { useClinicSettings } from '../../hooks/useClinicSettings';
@@ -9,6 +9,7 @@ import StatusBadge from '../../components/ui/StatusBadge';
 import Button from '../../components/ui/Button';
 import { QueryState } from '../../components/ui/States';
 import ActivityTimeline from '../../components/data/ActivityTimeline';
+import PatientLink from '../../components/data/PatientLink';
 import { formatDate, formatDateTime, formatMoney, formatTime, labelize } from '../../utils/format';
 import { useAppointmentActions } from './useAppointmentActions';
 import { usePrintPrescription } from './prescription/usePrintPrescription';
@@ -48,7 +49,8 @@ function AppointmentDetails({ appointment }) {
       <section>
         <h3 className="mb-3 text-sm font-semibold text-slate-900">Patient</h3>
         <DetailList items={[
-          { label: 'Name', value: <Link to={`/patients/${appointment.patientId}`} className="text-brand-700 hover:underline">{appointment.patientName}</Link> },
+          { label: 'Name', value: <PatientLink id={appointment.patientId} name={appointment.patientName} deleted={appointment.patientDeleted} className="font-medium text-brand-700 hover:underline" /> },
+          { label: 'Parent name', value: appointment.patientEmergencyContactName },
           { label: 'Patient ID', value: appointment.patientCode },
           { label: 'Mobile', value: <a href={`tel:${appointment.patientPhone}`} className="hover:underline">{appointment.patientPhone}</a> },
           { label: 'Age / sex', value: [appointment.patientAgeText, labelize(appointment.patientGender)].filter(Boolean).join(' · ') },
@@ -103,6 +105,9 @@ function DrawerActions({ appointment, onDeleted }) {
         <Button variant="ghost" icon={X} loading={actions.cancelPriority.isPending} onClick={() => actions.cancelPriority.mutate(appointment)}>
           Cancel priority
         </Button>
+      )}
+      {actions.canMarkNoShow(appointment) && (
+        <Button variant="secondary" icon={UserX} onClick={() => actions.askMarkNoShow(appointment)}>Mark missed</Button>
       )}
       {actions.canDelete(appointment) && (
         <Button variant="ghost" icon={Trash2} className="text-rose-700 hover:bg-rose-50" onClick={() => actions.askDelete(appointment)}>{actions.deleteLabel}</Button>

@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { Card, CardBody, CardHeader } from '../../components/ui/Card';
 import { QueryState } from '../../components/ui/States';
 import Button from '../../components/ui/Button';
+import DropdownSelect from '../../components/ui/DropdownSelect';
 import { NAV_ITEMS } from '../../components/layout/navigation';
 
 const ROLES = [
@@ -84,15 +85,15 @@ function PermissionMatrix({ permissions }) {
 function LevelSelect({ role, module, value, onChange }) {
   const locked = isLocked(role.id, module.module);
   return (
-    <select
+    <DropdownSelect
       value={value}
       disabled={locked}
-      onChange={(event) => onChange(role.id, module.module, event.target.value)}
-      aria-label={`${role.label} access to ${module.label}`}
-      className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none disabled:bg-slate-50 disabled:text-slate-500"
-    >
-      {LEVELS.map((level) => <option key={level.value} value={level.value}>{level.label}</option>)}
-    </select>
+      onChange={(nextValue) => onChange(role.id, module.module, nextValue)}
+      options={LEVELS}
+      ariaLabel={`${role.label} access to ${module.label}`}
+      triggerClassName="h-9"
+      menuAlign="right"
+    />
   );
 }
 

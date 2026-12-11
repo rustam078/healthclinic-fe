@@ -1,26 +1,29 @@
-import { BedDouble, CalendarRange, LogOut } from 'lucide-react';
+import { BedDouble, CalendarRange, IndianRupee, LogOut } from 'lucide-react';
 import { ipdApi } from '../../api/endpoints';
 import { useReport } from '../../hooks/useResource';
 import { useFilters } from '../../hooks/useFilters';
+import { useClinicSettings } from '../../hooks/useClinicSettings';
 import ReportView from '../../components/report/ReportView';
 import StatCard, { StatGrid } from '../../components/report/StatCard';
 import { BreakdownBars, ChartCard, TrendChart, fillDays } from '../../components/report/charts';
-import { DateRange, FilterBar, FilterSelect } from '../../components/data/Filters';
+import { DateFilter, FilterBar, FilterSelect, REPORT_DATE_PRESETS } from '../../components/data/Filters';
 import { statusOptions } from '../../utils/status';
 import { ROOM_TYPE_OPTIONS } from '../../utils/options';
 import {
-  formatDate, formatDateTime, labelize, monthRange,
+  formatDate, formatDateTime, formatMoney, labelize, monthRange,
 } from '../../utils/format';
 import { ipdColumns } from './ipdColumns';
 
-/** IPD report inside the IPD module: admissions in a period by status, doctor and room type. */
+/** IPD report inside the IPD module: admissions in a period by status, doctor, room type and billing totals. */
 export default function IpdReport() {
   const [filters, setFilters] = useFilters({ ...monthRange(), status: '', type: '' });
   const query = useReport(ipdApi, filters);
+  const { data: settings } = useClinicSettings();
+  const currency = settings?.currencySymbol;
 
   const toolbar = (
     <FilterBar>
-      <DateRange from={filters.from} to={filters.to} onChange={setFilters} />
+      <DateFilter label="Period" from={filters.from} to={filters.to} onChange={setFilters} presets={REPORT_DATE_PRESETS} align="left" />
       <FilterSelect label="Admission status" value={filters.status} onChange={(status) => setFilters({ status })} options={statusOptions('ipd')} />
       <FilterSelect label="Room type" value={filters.type} onChange={(type) => setFilters({ type })} options={ROOM_TYPE_OPTIONS} />
     </FilterBar>
@@ -32,9 +35,9 @@ export default function IpdReport() {
       query={query}
       filters={filters}
       toolbar={toolbar}
-      summary={summarise}
+      summary={(report) => summarise(report, currency)}
       charts={(report) => charts(report, filters)}
-      columns={ipdColumns()}
+      columns={ipdColumns({ currency })}
       printColumns={PRINT_COLUMNS}
       onPageChange={(page) => setFilters({ page })}
       emptyText="No admissions in this period."
@@ -42,20 +45,21 @@ export default function IpdReport() {
   );
 }
 
-export function summarise({ summary, amounts }) {
+export function summarise({ summary, amounts }, currency) {
   const count = (key) => summary[key] || 0;
   const figures = [
     { label: 'Admissions in period', value: count('TOTAL') },
     { label: 'Still admitted', value: count('ADMITTED') },
     { label: 'Discharged', value: count('DISCHARGED') },
     { label: 'Average stay (days)', value: amounts.averageStayDays },
+    { label: 'Collected (discharged)', value: formatMoney(amounts.collectedTotal ?? 0, currency) },
   ];
   const tiles = (
     <StatGrid>
       <StatCard label="Admissions in period" value={count('TOTAL')} icon={CalendarRange} accent="brand" />
       <StatCard label="Still admitted" value={count('ADMITTED')} icon={BedDouble} accent="info" />
       <StatCard label="Discharged" value={count('DISCHARGED')} icon={LogOut} accent="good" />
-      <StatCard label="Average stay" value={`${amounts.averageStayDays} days`} icon={CalendarRange} />
+      <StatCard label="Collected (discharged)" value={formatMoney(amounts.collectedTotal ?? 0, currency)} icon={IndianRupee} accent="good" />
     </StatGrid>
   );
   return { tiles, figures };

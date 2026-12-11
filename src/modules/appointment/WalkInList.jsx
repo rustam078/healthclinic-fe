@@ -1,5 +1,3 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
   CheckCircle2, Clock, LogIn, MessageSquareReply, MessageSquareText, UserPlus, X,
@@ -10,6 +8,8 @@ import { useFilters } from '../../hooks/useFilters';
 import { useLiveList } from '../../hooks/useLiveList';
 import { useAuth } from '../../context/AuthContext';
 import ResourceList from '../../components/data/ResourceList';
+import PatientLink from '../../components/data/PatientLink';
+import ShortTextCell from '../../components/data/ShortTextCell';
 import { FilterSelect } from '../../components/data/Filters';
 import { EmptyState } from '../../components/ui/States';
 import StatusBadge from '../../components/ui/StatusBadge';
@@ -42,13 +42,7 @@ export default function WalkInList({ onNewGuest }) {
       className: 'whitespace-nowrap',
       render: (row) => (
         <div className="min-w-0 leading-tight">
-          {row.patientId ? (
-            <Link to={`/patients/${row.patientId}`} className="font-medium text-slate-900 hover:text-brand-700 hover:underline">
-              {row.guestName}
-            </Link>
-          ) : (
-            <span className="font-medium text-slate-900">{row.guestName}</span>
-          )}
+          <PatientLink id={row.patientId} name={row.guestName} deleted={row.patientDeleted} />
           <p className="text-xs text-slate-500">
             {[row.requestCode, row.patientCode].filter(Boolean).join(' · ')}
           </p>
@@ -60,7 +54,7 @@ export default function WalkInList({ onNewGuest }) {
       key: 'purpose',
       header: 'Purpose',
       className: 'whitespace-nowrap',
-      render: (row) => <PurposeCell purpose={row.purpose} />,
+      render: (row) => <ShortTextCell text={row.purpose} maxChars={10} />,
     },
     {
       key: 'visitDate',
@@ -179,91 +173,10 @@ export default function WalkInList({ onNewGuest }) {
           />
         )}
         caption="Guest walk-in visits"
+        className="min-h-[26rem] md:min-h-[calc(100dvh-14.5rem)]"
         onPageChange={(page) => setFilters({ page })}
       />
       {actions.dialogs}
-    </>
-  );
-}
-
-function PurposeCell({ purpose }) {
-  const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState(null);
-  const triggerRef = useRef(null);
-  const id = useId();
-
-  useEffect(() => {
-    if (!open || !triggerRef.current) return undefined;
-    const place = () => {
-      const rect = triggerRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      const width = Math.min(288, window.innerWidth - 16);
-      const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
-      const showAbove = rect.top > 120;
-      setPos({
-        left,
-        width,
-        top: showAbove ? rect.top - 6 : rect.bottom + 6,
-        above: showAbove,
-      });
-    };
-    const onOutside = (event) => {
-      if (!triggerRef.current?.contains(event.target)) setOpen(false);
-    };
-    const onKey = (event) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    place();
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
-    document.addEventListener('pointerdown', onOutside);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
-      document.removeEventListener('pointerdown', onOutside);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
-  if (!purpose) return '—';
-  if (purpose.length <= 10) return <span className="whitespace-nowrap">{purpose}</span>;
-
-  return (
-    <>
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={(event) => {
-          event.stopPropagation();
-          setOpen((v) => !v);
-        }}
-        onPointerEnter={(event) => { if (event.pointerType !== 'touch') setOpen(true); }}
-        onPointerLeave={(event) => { if (event.pointerType !== 'touch') setOpen(false); }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
-        aria-expanded={open}
-        aria-describedby={open ? id : undefined}
-        className="cursor-help text-left whitespace-nowrap underline decoration-slate-300 decoration-dotted underline-offset-4 hover:text-brand-700 hover:decoration-brand-500 focus:outline-none focus-visible:text-brand-700"
-      >
-        {`${purpose.slice(0, 10)}...`}
-      </button>
-      {open && pos && createPortal(
-        <div
-          id={id}
-          role="tooltip"
-          style={{
-            left: `${pos.left}px`,
-            top: `${pos.top}px`,
-            maxWidth: `${pos.width}px`,
-            transform: pos.above ? 'translateY(-100%)' : 'none',
-          }}
-          className="pointer-events-none fixed z-50 rounded-lg bg-slate-900 px-3 py-2 text-xs leading-relaxed break-words whitespace-normal text-white shadow-lg"
-        >
-          {purpose}
-        </div>,
-        document.body,
-      )}
     </>
   );
 }

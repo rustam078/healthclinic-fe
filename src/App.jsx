@@ -16,6 +16,7 @@ const PrescriptionPage = lazy(() => import('./modules/appointment/prescription/P
 const IpdPage = lazy(() => import('./modules/ipd/IpdPage'));
 const IpdDetailPage = lazy(() => import('./modules/ipd/IpdDetailPage'));
 const AdmissionFormPage = lazy(() => import('./modules/ipd/AdmissionFormPage'));
+const RevenuePage = lazy(() => import('./modules/revenue/RevenuePage'));
 const PatientListPage = lazy(() => import('./modules/patient/PatientListPage'));
 const PatientFormPage = lazy(() => import('./modules/patient/PatientFormPage'));
 const PatientDetailPage = lazy(() => import('./modules/patient/PatientDetailPage'));
@@ -42,6 +43,7 @@ export default function App() {
           <Route path="ipd/admit" element={guard('IPD', <AdmissionFormPage />, 'WRITE')} />
           <Route path="ipd/:id" element={guard('IPD', <IpdDetailPage />)} />
           <Route path="ipd/:id/edit" element={guard('IPD', <AdmissionFormPage />, 'WRITE')} />
+          <Route path="revenue" element={guard('REVENUE', <RevenuePage />)} />
           <Route path="patients" element={guard('PATIENT', <PatientListPage />)} />
           <Route path="patients/new" element={guard('PATIENT', <PatientFormPage />, 'WRITE')} />
           <Route path="patients/:id" element={guard('PATIENT', <PatientDetailPage />)} />

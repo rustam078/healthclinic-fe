@@ -1,33 +1,30 @@
-const filterClass = 'h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none';
+import { useId } from 'react';
+import DropdownSelect from '../ui/DropdownSelect';
 
-/** Compact labelled select used in list toolbars. */
-export function FilterSelect({ label, value, onChange, options, allLabel = 'All' }) {
-  return (
-    <label className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-none">
-      <span className="text-xs font-medium text-slate-500">{label}</span>
-      <select value={value || ''} onChange={(event) => onChange(event.target.value)} className={`${filterClass} pr-8`}>
-        <option value="">{allLabel}</option>
-        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-      </select>
-    </label>
-  );
-}
+export {
+  DATE_PRESETS,
+  DateFilter,
+  LIST_DATE_PRESETS,
+  QUEUE_DATE_PRESETS,
+  REPORT_DATE_PRESETS,
+  REVENUE_DATE_PRESETS,
+} from './DateFilter';
 
-/**
- * From / To dates. On phones the pair takes its own row, split in two equal halves that the date boxes fill
- * (native date boxes otherwise keep their own width and overlap); from tablet width up it sits inline.
- */
-export function DateRange({ from, to, onChange }) {
+/** Compact labelled custom dropdown used in list toolbars. */
+export function FilterSelect({ label, value, onChange, options, allLabel = 'All', className = '' }) {
+  const id = useId();
   return (
-    <div className="grid w-full basis-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:basis-auto">
-      <label className="flex min-w-0 flex-col gap-1">
-        <span className="text-xs font-medium text-slate-500">From</span>
-        <input type="date" value={from || ''} max={to || undefined} onChange={(event) => onChange({ from: event.target.value })} className={`${filterClass} w-full min-w-0`} />
-      </label>
-      <label className="flex min-w-0 flex-col gap-1">
-        <span className="text-xs font-medium text-slate-500">To</span>
-        <input type="date" value={to || ''} min={from || undefined} onChange={(event) => onChange({ to: event.target.value })} className={`${filterClass} w-full min-w-0`} />
-      </label>
+    <div className={`flex min-w-[7.5rem] flex-1 flex-col gap-1 sm:min-w-0 sm:flex-none ${className}`}>
+      <label htmlFor={id} className="text-xs font-medium text-slate-500">{label}</label>
+      <DropdownSelect
+        id={id}
+        value={value || ''}
+        onChange={onChange}
+        options={options}
+        placeholder={allLabel}
+        ariaLabel={label}
+        triggerClassName="h-10 sm:min-w-[6.75rem]"
+      />
     </div>
   );
 }

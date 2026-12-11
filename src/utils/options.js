@@ -26,3 +26,30 @@ export const ROLE_OPTIONS = [
   { value: 'STAFF', label: 'Staff' },
 ];
 export const LOGO_POSITION_OPTIONS = toOptions(['LEFT', 'CENTER', 'RIGHT']);
+export const BILLING_UNIT_OPTIONS = [
+  { value: 'FIXED', label: 'One-time (flat)' },
+  { value: 'PER_HOUR', label: 'Per hour' },
+  { value: 'PER_DAY', label: 'Per day' },
+  { value: 'PER_UNIT', label: 'Per unit / item' },
+];
+export const CHARGE_CATEGORY_OPTIONS = [
+  { value: 'SERVICE', label: 'Service / equipment' },
+  { value: 'TEST', label: 'Lab test / scan' },
+  { value: 'MEDICATION', label: 'Medication' },
+  { value: 'OTHER', label: 'Extra / other' },
+];
+export const PAYMENT_METHOD_OPTIONS = [
+  { value: 'CASH', label: 'Cash' },
+  { value: 'UPI', label: 'UPI / QR' },
+  { value: 'CARD', label: 'Card' },
+  { value: 'BANK_TRANSFER', label: 'Bank transfer' },
+];
+export const TRANSACTION_SOURCE_OPTIONS = [
+  { value: 'APPOINTMENT', label: 'OPD Fee' },
+  { value: 'IPD_INTERIM', label: 'IPD Interim' },
+  { value: 'IPD_DISCHARGE', label: 'IPD Final' },
+];
+export const TRANSACTION_STATUS_OPTIONS = [
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'VOIDED', label: 'Voided' },
+];

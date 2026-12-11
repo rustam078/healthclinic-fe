@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import StatusBadge from '../../components/ui/StatusBadge';
-import { formatDate, formatDateTime } from '../../utils/format';
+import PatientLink from '../../components/data/PatientLink';
+import { formatDate, formatDateTime, formatMoney } from '../../utils/format';
 
 /** IPD admission columns shared by the IPD list, reports and patient history. */
-export function ipdColumns({ omit = [], actions } = {}) {
+export function ipdColumns({ omit = [], actions, currency } = {}) {
   const columns = [
     {
       key: 'ipdCode', header: 'IPD No.', primary: true, className: 'whitespace-nowrap',
@@ -15,11 +16,7 @@ export function ipdColumns({ omit = [], actions } = {}) {
     },
     {
       key: 'patient', header: 'Patient',
-      render: (row) => (
-        <Link to={`/patients/${row.patientId}`} onClick={(event) => event.stopPropagation()} className="font-medium text-slate-900 hover:text-brand-700 hover:underline">
-          {row.patientName}
-        </Link>
-      ),
+      render: (row) => <PatientLink id={row.patientId} name={row.patientName} deleted={row.patientDeleted} onClick={(event) => event.stopPropagation()} />,
     },
     { key: 'admittedAt', header: 'Admitted', className: 'whitespace-nowrap', render: (row) => formatDateTime(row.admittedAt) },
     { key: 'bed', header: 'Room / bed', className: 'whitespace-nowrap', render: (row) => `Room ${row.roomNumber} · Bed ${row.bedNumber}` },
@@ -31,6 +28,18 @@ export function ipdColumns({ omit = [], actions } = {}) {
           <StatusBadge domain="ipd" value={row.status} />
         </Link>
       ),
+    },
+    {
+      key: 'bill', header: 'Bill', className: 'whitespace-nowrap text-right',
+      render: (row) => {
+        const amount = row.netPayableAmount ?? row.subtotalAmount ?? row.estimatedCharges;
+        return (
+          <span className="inline-flex items-center gap-1.5 tabular-nums font-medium text-slate-800">
+            {formatMoney(amount, currency)}
+            {row.paymentStatus === 'PAID' && <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">Paid</span>}
+          </span>
+        );
+      },
     },
     { key: 'discharge', header: 'Discharge', className: 'whitespace-nowrap', render: dischargeText },
   ];

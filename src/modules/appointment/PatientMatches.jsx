@@ -12,7 +12,7 @@ const MIN_DIGITS = 4;
  */
 export default function PatientMatches({ phone, selectedId, onSelect, onNew }) {
   const digits = useDebounce(phone.replace(/\D/g, ''), 300);
-  const query = useList(patientsApi, { search: digits, size: 10, status: 'ACTIVE' }, { enabled: digits.length >= MIN_DIGITS });
+  const query = useList(patientsApi, { search: digits, size: 25, status: 'ACTIVE' }, { enabled: digits.length >= MIN_DIGITS });
   const matches = (query.data?.content || []).filter((patient) => patient.phone.replace(/\D/g, '').includes(digits));
   if (digits.length < MIN_DIGITS || query.isPending || matches.length === 0) return null;
 

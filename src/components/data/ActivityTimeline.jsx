@@ -7,8 +7,15 @@ import Button from '../ui/Button';
 import { formatDateTime } from '../../utils/format';
 
 const DOT = {
-  CREATED: 'bg-brand-600', UPDATED: 'bg-slate-400', STATUS_CHANGED: 'bg-sky-500',
-  CONVERTED: 'bg-emerald-500', DISCHARGED: 'bg-violet-500', DELETED: 'bg-rose-500',
+  CREATED: 'bg-brand-600',
+  UPDATED: 'bg-slate-400',
+  STATUS_CHANGED: 'bg-sky-500',
+  TRANSFERRED: 'bg-amber-500',
+  CHARGE_ADDED: 'bg-emerald-500',
+  CHARGE_REMOVED: 'bg-rose-400',
+  CONVERTED: 'bg-emerald-500',
+  DISCHARGED: 'bg-violet-500',
+  DELETED: 'bg-rose-500',
 };
 
 /** Chronological history for a patient (patientId) or one record (entityType + entityId). */

@@ -12,12 +12,12 @@ export default function PatientFormPage() {
   const query = useItem(patientsApi, id);
   const title = id ? 'Edit patient' : 'Register patient';
   const breadcrumbs = [{ label: 'Patients', to: '/patients' }, { label: title }];
-  const onSaved = (saved) => navigate(`/patients/${saved.id}`);
+  const onSaved = (saved) => navigate(`/patients/${saved.id}`, { replace: true });
 
   const form = (patient) => (
     <Card>
       <CardBody className="p-4 sm:p-5">
-        <PatientForm patient={patient} onSaved={onSaved} onCancel={() => navigate(-1)} />
+        <PatientForm patient={patient} onSaved={onSaved} onCancel={() => (window.history.length > 1 ? navigate(-1) : navigate('/patients'))} />
       </CardBody>
     </Card>
   );

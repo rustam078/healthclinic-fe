@@ -6,7 +6,7 @@ import { useClinicSettings } from '../../hooks/useClinicSettings';
 import ReportView from '../../components/report/ReportView';
 import StatCard, { SplitStatCard, StatGrid } from '../../components/report/StatCard';
 import { BreakdownBars, ChartCard, TrendChart, fillDays } from '../../components/report/charts';
-import { DateRange, FilterBar, FilterSelect } from '../../components/data/Filters';
+import { DateFilter, FilterBar, FilterSelect, REPORT_DATE_PRESETS } from '../../components/data/Filters';
 import { statusInfo, statusOptions } from '../../utils/status';
 import { APPOINTMENT_TYPE_OPTIONS } from '../../utils/options';
 import {
@@ -23,7 +23,7 @@ export default function AppointmentReport() {
 
   const toolbar = (
     <FilterBar>
-      <DateRange from={filters.from} to={filters.to} onChange={setFilters} />
+      <DateFilter label="Period" from={filters.from} to={filters.to} onChange={setFilters} presets={REPORT_DATE_PRESETS} align="left" />
       <FilterSelect label="Status" value={filters.status} onChange={(status) => setFilters({ status })} options={statusOptions('appointment')} />
       <FilterSelect label="Visit" value={filters.type} onChange={(type) => setFilters({ type })} options={APPOINTMENT_TYPE_OPTIONS} />
     </FilterBar>
@@ -37,7 +37,7 @@ export default function AppointmentReport() {
       toolbar={toolbar}
       summary={(report) => summarise(report, currency)}
       charts={(report) => charts(report, filters)}
-      columns={appointmentColumns({ currency })}
+      columns={appointmentColumns()}
       printColumns={printColumns(currency)}
       onPageChange={(page) => setFilters({ page })}
       emptyText="No appointments in this period."
@@ -51,6 +51,7 @@ export function summarise({ summary, breakdown, amounts }, currency) {
   const figures = [
     { label: 'Total appointments', value: count('TOTAL') },
     { label: 'Completed', value: count('COMPLETED') },
+    { label: 'Admitted', value: count('ADMITTED') },
     { label: 'Waiting', value: count('SCHEDULED') },
     { label: 'Consultations', value: visits('CONSULTATION') },
     { label: 'Free follow-ups', value: visits('FOLLOW_UP') },
@@ -61,6 +62,7 @@ export function summarise({ summary, breakdown, amounts }, currency) {
       <SplitStatCard label="Appointments" icon={CalendarDays} accent="brand" parts={[
         { label: 'Total', value: count('TOTAL'), tone: 'text-slate-900' },
         { label: 'Completed', value: count('COMPLETED'), tone: 'text-emerald-700' },
+        { label: 'Admitted', value: count('ADMITTED'), tone: 'text-amber-700' },
         { label: 'Waiting', value: count('SCHEDULED'), tone: 'text-sky-700' },
       ]} />
       <SplitStatCard label="Visit type" icon={Stethoscope} parts={[

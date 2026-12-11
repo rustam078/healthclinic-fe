@@ -1,6 +1,6 @@
 import {
   ArrowUpCircle, Ban, BedDouble, CalendarClock, CheckCircle2, CircleDashed, Clock,
-  LogOut, Repeat, Stethoscope, Trash2, UserCheck, UserX, Wrench,
+  IndianRupee, LogOut, Repeat, Stethoscope, Trash2, UserCheck, UserX, Wrench,
 } from 'lucide-react';
 
 /**
@@ -10,7 +10,9 @@ import {
 const STATUS = {
   appointment: {
     SCHEDULED: { label: 'Waiting', tone: 'sky', icon: CalendarClock },
+    ADMITTED: { label: 'Admitted', tone: 'amber', icon: BedDouble },
     COMPLETED: { label: 'Completed', tone: 'emerald', icon: CheckCircle2 },
+    NO_SHOW: { label: 'Missed', tone: 'slate', icon: UserX },
   },
   walkIn: {
     PENDING: { label: 'Pending', tone: 'amber', icon: Clock },
@@ -54,6 +56,15 @@ const STATUS = {
   active: {
     true: { label: 'Active', tone: 'emerald', icon: CheckCircle2 },
     false: { label: 'Inactive', tone: 'slate', icon: CircleDashed },
+  },
+  transactionSource: {
+    APPOINTMENT: { label: 'OPD Fee', tone: 'violet', icon: Stethoscope },
+    IPD_INTERIM: { label: 'IPD Interim', tone: 'sky', icon: IndianRupee },
+    IPD_DISCHARGE: { label: 'IPD Final', tone: 'emerald', icon: CheckCircle2 },
+  },
+  transactionStatus: {
+    COMPLETED: { label: 'Paid', tone: 'emerald', icon: CheckCircle2 },
+    VOIDED: { label: 'Voided', tone: 'rose', icon: Ban },
   },
 };
 
