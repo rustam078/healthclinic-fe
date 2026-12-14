@@ -12,6 +12,7 @@ import { APPOINTMENT_TYPE_OPTIONS } from '../../utils/options';
 import {
   formatDate, formatMoney, labelize, monthRange,
 } from '../../utils/format';
+import { maxBookingDate } from './bookingSchema';
 import { appointmentColumns } from './appointmentColumns';
 
 /** Appointment report inside the Appointment module (filters: period, status, visit type). */
@@ -23,7 +24,7 @@ export default function AppointmentReport() {
 
   const toolbar = (
     <FilterBar>
-      <DateFilter label="Period" from={filters.from} to={filters.to} onChange={setFilters} presets={REPORT_DATE_PRESETS} align="left" />
+      <DateFilter label="Period" from={filters.from} to={filters.to} max={maxBookingDate()} onChange={setFilters} presets={REPORT_DATE_PRESETS} align="left" />
       <FilterSelect label="Status" value={filters.status} onChange={(status) => setFilters({ status })} options={statusOptions('appointment')} />
       <FilterSelect label="Visit" value={filters.type} onChange={(type) => setFilters({ type })} options={APPOINTMENT_TYPE_OPTIONS} />
     </FilterBar>

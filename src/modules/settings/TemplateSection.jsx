@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
-import { RotateCcw, Save } from 'lucide-react';
+import {
+  Eye, RotateCcw, Save, SlidersHorizontal, ZoomIn, ZoomOut,
+} from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { templatesApi } from '../../api/endpoints';
 import { useApiMutation } from '../../hooks/useResource';
 import { useEntityForm } from '../../hooks/useEntityForm';
 import { useClinicSettings } from '../../hooks/useClinicSettings';
 import { useAuth } from '../../context/AuthContext';
-import { Card, CardBody, CardHeader } from '../../components/ui/Card';
+import { Card, CardHeader } from '../../components/ui/Card';
 import { QueryState } from '../../components/ui/States';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -50,7 +52,7 @@ const PAGE_PRESETS = [
   { value: '816x1056', label: 'US Letter (816 × 1056)' },
 ];
 
-/** Configure printable templates; the preview updates instantly as dimensions change. */
+/** Configure printable templates; left layout scrolls independently while right preview stays fixed on screen. */
 export default function TemplateSection() {
   const query = useQuery({ queryKey: [templatesApi.key], queryFn: templatesApi.list });
   const [type, setType] = useState('PRESCRIPTION');
@@ -59,23 +61,24 @@ export default function TemplateSection() {
       {(templates) => {
         const template = templates.find((item) => item.templateType === type) || templates[0];
         return (
-          <div className="space-y-4">
-            <Card className="p-4">
-              <SelectField label="Template" value={template.templateType} onChange={(event) => setType(event.target.value)}
-                options={templates.map((item) => ({ value: item.templateType, label: `${item.title} (${labelize(item.templateType)})` }))} className="max-w-md" />
-            </Card>
-            <TemplateEditor key={`${template.templateType}-${template.updatedAt}`} template={template} />
-          </div>
+          <TemplateEditor
+            key={`${template.templateType}-${template.updatedAt}`}
+            template={template}
+            templates={templates}
+            onChangeType={setType}
+          />
         );
       }}
     </QueryState>
   );
 }
 
-function TemplateEditor({ template }) {
+function TemplateEditor({ template, templates, onChangeType }) {
   const { can } = useAuth();
   const readOnly = !can('SETTINGS', 'WRITE');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [mobilePane, setMobilePane] = useState('edit');
+  const [zoomMode, setZoomMode] = useState('read'); // 'read' (~75-85% width fit) | 'fit' (whole page) | numeric (0.4..1.25)
   const save = useApiMutation((body) => templatesApi.update(template.templateType, body), { success: 'Template saved', invalidate: [templatesApi.key] });
   const reset = useApiMutation(() => templatesApi.reset(template.templateType), { success: 'Template reset to default', invalidate: [templatesApi.key], onSuccess: () => setConfirmReset(false) });
   const defaults = Object.fromEntries(Object.keys(schemaShape).map((key) => [key, template[key] ?? '']));
@@ -84,29 +87,70 @@ function TemplateEditor({ template }) {
   const preview = { ...template, ...(live.success ? live.data : lastValid(form.watch(), template)) };
 
   return (
-    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,26rem)_1fr]">
-      <Card>
-        <CardHeader title="Layout" subtitle="All sizes are in pixels (96 per inch)" />
-        <CardBody>
-          <form onSubmit={form.submit} noValidate>
-            <fieldset disabled={readOnly} className="space-y-6">
+    <div className="space-y-3">
+      {/* Mobile switcher between Layout Settings and Live Preview */}
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 md:hidden" role="tablist" aria-label="Template view">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === 'edit'}
+          onClick={() => setMobilePane('edit')}
+          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
+            mobilePane === 'edit' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+          }`}
+        >
+          <SlidersHorizontal className="size-3.5" aria-hidden />
+          <span>Layout settings</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === 'preview'}
+          onClick={() => setMobilePane('preview')}
+          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
+            mobilePane === 'preview' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+          }`}
+        >
+          <Eye className="size-3.5" aria-hidden />
+          <span>Live preview</span>
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,22rem)_1fr] xl:grid-cols-[minmax(0,25rem)_1fr]">
+        <Card className={`${mobilePane === 'edit' ? 'flex' : 'hidden'} flex-col overflow-hidden md:flex md:h-[calc(100vh-10.5rem)] md:min-h-[30rem]`}>
+          <div className="shrink-0 border-b border-slate-100 px-4 py-3 sm:px-5">
+            <SelectField
+              label="Template"
+              value={template.templateType}
+              onChange={(event) => onChangeType(event.target.value)}
+              options={templates.map((item) => ({ value: item.templateType, label: `${item.title} (${labelize(item.templateType)})` }))}
+            />
+          </div>
+          <form onSubmit={form.submit} noValidate className="flex min-h-0 flex-1 flex-col">
+            <fieldset disabled={readOnly} className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-5">
               <TemplateFields form={form} />
-              {!readOnly && (
-                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-                  <Button variant="ghost" icon={RotateCcw} onClick={() => setConfirmReset(true)}>Reset to default</Button>
-                  <Button type="submit" icon={Save} loading={form.saving}>Save template</Button>
-                </div>
-              )}
             </fieldset>
+            {!readOnly && (
+              <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-100 bg-white px-4 py-3 sm:flex-row sm:justify-between sm:px-5">
+                <Button type="button" variant="ghost" icon={RotateCcw} onClick={() => setConfirmReset(true)}>Reset</Button>
+                <Button type="submit" icon={Save} loading={form.saving}>Save template</Button>
+              </div>
+            )}
           </form>
-        </CardBody>
-      </Card>
-      <Card className="overflow-hidden xl:sticky xl:top-20 xl:self-start">
-        <CardHeader title="Preview" subtitle={`${preview.pageWidth} × ${preview.pageHeight} px · scaled to fit`} />
-        <ScaledPreview template={preview} />
-      </Card>
-      <ConfirmDialog open={confirmReset} onClose={() => setConfirmReset(false)} onConfirm={() => reset.mutate()} loading={reset.isPending}
-        title="Reset this template?" message="All layout values for this document return to the professional default." confirmLabel="Reset template" />
+        </Card>
+
+        <ScaledPreviewCard template={preview} zoomMode={zoomMode} setZoomMode={setZoomMode} visibleOnMobile={mobilePane === 'preview'} />
+      </div>
+
+      <ConfirmDialog
+        open={confirmReset}
+        onClose={() => setConfirmReset(false)}
+        onConfirm={() => reset.mutate()}
+        loading={reset.isPending}
+        title="Reset this template?"
+        message="All layout values for this document return to the professional default."
+        confirmLabel="Reset template"
+      />
     </div>
   );
 }
@@ -178,27 +222,95 @@ function ThemeColour({ form }) {
   );
 }
 
-/** Renders the real DocumentTemplate at full size and scales it down to the card width. */
-function ScaledPreview({ template }) {
+/** Fixed-height preview card on tablet/desktop with zoom controls (- / Fit / 100% / +) and smooth scrolling. */
+function ScaledPreviewCard({ template, zoomMode, setZoomMode, visibleOnMobile }) {
   const { data: settings } = useClinicSettings();
   const box = useRef(null);
-  const [width, setWidth] = useState(600);
+  const [size, setSize] = useState({ width: 640, height: 640, isSplit: true });
+
   useEffect(() => {
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    const update = () => {
+      if (!box.current) return;
+      const rect = box.current.getBoundingClientRect();
+      setSize({
+        width: rect.width,
+        height: rect.height,
+        isSplit: window.innerWidth >= 768,
+      });
+    };
+    const observer = new ResizeObserver(update);
     observer.observe(box.current);
+    update();
     return () => observer.disconnect();
   }, []);
-  const scale = Math.min(1, (width - 32) / template.pageWidth);
+
+  const availW = Math.max(120, size.width - 32);
+  const availH = Math.max(120, size.height - 32);
+  const fitPageScale = Math.min(1, availW / template.pageWidth, availH / template.pageHeight);
+  const widthScale = Math.min(0.9, availW / template.pageWidth);
+
+  const scale = zoomMode === 'fit'
+    ? fitPageScale
+    : zoomMode === 'read'
+      ? (size.isSplit ? Math.max(fitPageScale, widthScale) : Math.min(1, availW / template.pageWidth))
+      : zoomMode;
+
+  const stepZoom = (delta) => {
+    const next = Math.min(1.25, Math.max(0.35, Math.round((scale + delta) * 100) / 100));
+    setZoomMode(next);
+  };
+
   const Page = template.templateType === 'PRESCRIPTION' ? PrescriptionDocument : DocumentTemplate;
+
   return (
-    <div ref={box} className="bg-slate-100 p-4">
-      <div style={{ width: template.pageWidth * scale, height: template.pageHeight * scale }} className="mx-auto overflow-hidden shadow-lg ring-1 ring-slate-300">
-        <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: template.pageWidth }}>
-          <Page template={template} settings={settings}>
-            <TemplateSample type={template.templateType} template={template} />
-          </Page>
+    <Card className={`${visibleOnMobile ? 'flex' : 'hidden'} flex-col overflow-hidden md:flex md:h-[calc(100vh-10.5rem)] md:min-h-[30rem]`}>
+      <CardHeader
+        title="Preview"
+        subtitle={`${template.pageWidth} × ${template.pageHeight} px · ${Math.round(scale * 100)}%`}
+        actions={(
+          <div className="hidden items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-0.5 md:flex">
+            <button
+              type="button"
+              onClick={() => stepZoom(-0.1)}
+              aria-label="Zoom out"
+              className="inline-flex size-7 items-center justify-center rounded-md text-slate-600 hover:bg-white hover:text-slate-900"
+            >
+              <ZoomOut className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoomMode(zoomMode === 'fit' ? 'read' : 'fit')}
+              className={`rounded-md px-2 py-1 text-xs font-medium transition ${
+                zoomMode === 'fit' ? 'bg-brand-700 text-white' : 'text-slate-700 hover:bg-white'
+              }`}
+              title="Toggle full-page fit vs readable zoom"
+            >
+              {zoomMode === 'fit' ? 'Fit page' : 'Fit'}
+            </button>
+            <button
+              type="button"
+              onClick={() => stepZoom(0.1)}
+              aria-label="Zoom in"
+              className="inline-flex size-7 items-center justify-center rounded-md text-slate-600 hover:bg-white hover:text-slate-900"
+            >
+              <ZoomIn className="size-3.5" />
+            </button>
+          </div>
+        )}
+      />
+
+      <div ref={box} className="min-h-0 flex-1 overflow-auto bg-slate-100 p-4">
+        <div
+          style={{ width: template.pageWidth * scale, height: template.pageHeight * scale }}
+          className="mx-auto overflow-hidden shadow-lg ring-1 ring-slate-300"
+        >
+          <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: template.pageWidth }}>
+            <Page template={template} settings={settings}>
+              <TemplateSample type={template.templateType} template={template} />
+            </Page>
+          </div>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

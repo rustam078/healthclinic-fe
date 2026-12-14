@@ -1,5 +1,6 @@
 import { CalendarDays, ChevronDown, X } from 'lucide-react';
 import { usePopover } from '../ui/usePopover';
+import DateField from '../form/DateField';
 import { addDays, formatDate, isoDate, monthRange } from '../../utils/format';
 
 const controlClass = 'h-10 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-700 '
@@ -73,8 +74,7 @@ function formatRangeText(from, to, activePreset) {
 }
 
 /**
- * Combined quick-preset and custom date range dropdown filter.
- * Replaces inline preset tabs + separate From/To inputs to save toolbar space across modules.
+ * Combined quick-preset and custom date range dropdown filter using the themed DateField picker.
  */
 export function DateFilter({
   label = 'Date',
@@ -82,6 +82,8 @@ export function DateFilter({
   to = '',
   onChange,
   presets = LIST_DATE_PRESETS,
+  min = '2020-01-01',
+  max = isoDate(),
   align = 'right',
   className = '',
 }) {
@@ -116,6 +118,8 @@ export function DateFilter({
     }
   };
 
+  const fromMax = to && max ? (to < max ? to : max) : (to || max);
+  const toMin = from && min ? (from > min ? from : min) : (from || min);
   const popoverAlign = align === 'left' ? 'left-0' : 'left-0 sm:left-auto sm:right-0';
 
   return (
@@ -138,7 +142,7 @@ export function DateFilter({
         <div
           role="dialog"
           aria-label="Filter by date"
-          className={`absolute top-full z-30 mt-1.5 w-[min(20.5rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-3.5 shadow-lg ${popoverAlign}`}
+          className={`absolute top-full z-30 mt-1.5 w-[min(21rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-3.5 shadow-lg ${popoverAlign}`}
         >
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Quick select</span>
@@ -178,26 +182,26 @@ export function DateFilter({
           <div className="mt-3 border-t border-slate-100 pt-3">
             <span className="mb-2 block text-xs font-semibold tracking-wide text-slate-500 uppercase">Custom range</span>
             <div className="grid grid-cols-2 gap-2">
-              <label className="flex min-w-0 flex-col gap-1">
-                <span className="text-xs font-medium text-slate-500">From</span>
-                <input
-                  type="date"
-                  value={from || ''}
-                  max={to || undefined}
-                  onChange={(event) => handleFrom(event.target.value)}
-                  className={`${controlClass} h-9 w-full min-w-0 px-2 text-xs`}
-                />
-              </label>
-              <label className="flex min-w-0 flex-col gap-1">
-                <span className="text-xs font-medium text-slate-500">To</span>
-                <input
-                  type="date"
-                  value={to || ''}
-                  min={from || undefined}
-                  onChange={(event) => handleTo(event.target.value)}
-                  className={`${controlClass} h-9 w-full min-w-0 px-2 text-xs`}
-                />
-              </label>
+              <DateField
+                label="From"
+                size="sm"
+                value={from || ''}
+                min={min}
+                max={fromMax}
+                allowClear
+                placeholder="Start date"
+                onChange={handleFrom}
+              />
+              <DateField
+                label="To"
+                size="sm"
+                value={to || ''}
+                min={toMin}
+                max={max}
+                allowClear
+                placeholder="End date"
+                onChange={handleTo}
+              />
             </div>
             <div className="mt-2.5 flex justify-end">
               <button

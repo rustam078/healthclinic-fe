@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { useClinicSettings } from '../../hooks/useClinicSettings';
+import ErrorBoundary from '../ui/ErrorBoundary';
 import Sidebar from './Sidebar';
 import Header from './Header';
 
@@ -31,6 +32,7 @@ function useSidebarMode() {
 }
 
 export default function AppLayout() {
+  const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const { collapsed, toggle } = useSidebarMode();
   return (
@@ -42,7 +44,9 @@ export default function AppLayout() {
       <div className={`transition-[padding] ${collapsed ? 'lg:pl-16' : 'lg:pl-64'}`}>
         <Header onMenu={() => setMenuOpen(true)} />
         <main id="main" className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-          <Outlet />
+          <ErrorBoundary resetKey={`${location.pathname}${location.search}`} showHome>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
     </div>

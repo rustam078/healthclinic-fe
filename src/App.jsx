@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 import { RequireAuth, RequireAction, RequireModule, HomeRedirect } from './routes/Guards';
 import { PrintProvider } from './context/PrintContext';
 import AppLayout from './components/layout/AppLayout';
+import ErrorBoundary from './components/ui/ErrorBoundary';
 import { Spinner } from './components/ui/States';
 import LoginPage from './modules/auth/LoginPage';
 import NotFoundPage from './modules/NotFoundPage';
@@ -24,7 +25,9 @@ const SettingsPage = lazy(() => import('./modules/settings/SettingsPage'));
 
 const guard = (module, element, level) => (
   <RequireModule module={module} level={level}>
-    <Suspense fallback={<Spinner />}>{element}</Suspense>
+    <ErrorBoundary>
+      <Suspense fallback={<Spinner />}>{element}</Suspense>
+    </ErrorBoundary>
   </RequireModule>
 );
 

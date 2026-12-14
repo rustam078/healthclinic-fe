@@ -5,7 +5,9 @@ import { useApiMutation } from '../../hooks/useResource';
 import Modal from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
 import { FormGrid, TextField } from '../../components/form/Fields';
+import DateField from '../../components/form/DateField';
 import { isoDate } from '../../utils/format';
+import { maxBookingDate } from './bookingSchema';
 
 const PRESETS = [
   { type: 'IMMEDIATE', label: 'Immediate' },
@@ -159,13 +161,13 @@ function RespondBody({ walkIn, onDone }) {
             onChange={(e) => setMinutes(e.target.value)}
           />
           <FormGrid>
-            <TextField
+            <DateField
               label="Or specific date"
-              type="date"
               min={isoDate()}
+              max={maxBookingDate()}
               value={expectedDate}
               disabled={Boolean(String(minutes).trim())}
-              onChange={(e) => setExpectedDate(e.target.value)}
+              onChange={(val) => setExpectedDate(val)}
             />
             <TextField
               label="At time"

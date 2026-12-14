@@ -16,7 +16,7 @@ const PARTS = [
  * Date of birth OR age (years / months / days) - whichever the parent knows. Typing an age such as
  * 0 years 5 months 18 days fills the date of birth; picking a date fills the age. Both stay in sync.
  */
-export default function AgeInput({ value, onChange, error, compact = false, required = false }) {
+export default function AgeInput({ value, onChange, error, compact = false, required = false, readOnly = false }) {
   const [parts, setParts] = useState(() => toStrings(ageParts(value)));
   const emitted = useRef(value);
 
@@ -29,12 +29,17 @@ export default function AgeInput({ value, onChange, error, compact = false, requ
 
   const emit = (dob) => { emitted.current = dob; onChange(dob); };
   const changePart = (key, raw) => {
+    if (readOnly) return;
     const next = { ...parts, [key]: raw.replace(/\D/g, '').slice(0, 3) };
     setParts(next);
     const numbers = Object.fromEntries(Object.entries(next).map(([k, v]) => [k, Number(v) || 0]));
     emit(Object.values(next).some(Boolean) ? dobFromParts(numbers) : '');
   };
-  const changeDate = (dob) => { setParts(toStrings(ageParts(dob))); emit(dob); };
+  const changeDate = (dob) => {
+    if (readOnly) return;
+    setParts(toStrings(ageParts(dob)));
+    emit(dob);
+  };
 
   return (
     <fieldset>
@@ -55,15 +60,22 @@ export default function AgeInput({ value, onChange, error, compact = false, requ
           placeholder="Select birth date"
           ariaLabel="Date of birth"
           hasError={Boolean(error)}
-          allowClear
+          disabled={readOnly}
+          allowClear={!readOnly}
         />
         <div className="grid grid-cols-3 gap-2 sm:w-64">
           {PARTS.map((part) => (
             <label key={part.key} className="relative block">
               <input
-                type="text" inputMode="numeric" placeholder="0" value={parts[part.key]} aria-label={`Age in ${part.label.toLowerCase()}`}
+                type="text"
+                inputMode="numeric"
+                placeholder="0"
+                value={parts[part.key]}
+                readOnly={readOnly}
+                tabIndex={readOnly ? -1 : undefined}
+                aria-label={`Age in ${part.label.toLowerCase()}`}
                 onChange={(e) => changePart(part.key, e.target.value)}
-                className={`${controlClass(error)} h-10 pr-12 text-right`}
+                className={`${controlClass(error)} ${readOnly ? 'cursor-not-allowed !bg-slate-50 !text-slate-600 focus:ring-0' : ''} h-10 pr-12 text-right`}
               />
               <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-xs text-slate-400">{part.label}</span>
             </label>

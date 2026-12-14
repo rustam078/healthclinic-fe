@@ -4,9 +4,11 @@ import DropdownSelect from '../ui/DropdownSelect';
 
 export const controlClass = (error) =>
   `block w-full rounded-lg border bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400
-   focus:outline-none focus:ring-2 disabled:bg-slate-50 disabled:text-slate-500 ${
+   focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 ${
     error ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-100' : 'border-slate-300 focus:border-brand-600 focus:ring-brand-100'
   }`;
+
+const readOnlyInputClass = (readOnly) => (readOnly ? 'cursor-not-allowed !bg-slate-50 !text-slate-600 focus:ring-0' : '');
 
 /** Label + control + hint/error. Children receive the generated id and aria attributes. */
 export function FormField({ label, labelRight, error, hint, required, className = '', children }) {
@@ -36,7 +38,7 @@ export function TextField({ label, labelRight, error, hint, required, className,
     <FormField label={label} labelRight={labelRight} error={error} hint={hint} required={required} className={className}>
       {(aria) => (
         <div className="relative">
-          <input type="text" className={`${controlClass(error)} h-10 ${trailing ? 'pr-11' : ''}`} {...aria} {...inputProps} />
+          <input type="text" className={`${controlClass(error)} ${readOnlyInputClass(inputProps.readOnly)} h-10 ${trailing ? 'pr-11' : ''}`} {...aria} {...inputProps} />
           {trailing}
         </div>
       )}
@@ -58,7 +60,7 @@ export function RandomPhoneButton({ onClick }) {
 export function TextAreaField({ label, error, hint, required, className, rows = 3, ...inputProps }) {
   return (
     <FormField label={label} error={error} hint={hint} required={required} className={className}>
-      {(aria) => <textarea rows={rows} className={`${controlClass(error)} py-2`} {...aria} {...inputProps} />}
+      {(aria) => <textarea rows={rows} className={`${controlClass(error)} ${readOnlyInputClass(inputProps.readOnly)} py-2`} {...aria} {...inputProps} />}
     </FormField>
   );
 }
@@ -152,7 +154,7 @@ export function SelectField({
 }
 
 /** Large tap-friendly radio buttons (e.g. Male / Female / Other); pass the register() props. */
-export function SegmentedField({ label, options, error, required, name, ...radioProps }) {
+export function SegmentedField({ label, options, error, required, readOnly = false, name, ...radioProps }) {
   return (
     <fieldset>
       <legend className="mb-1 text-sm font-medium text-slate-700">
@@ -160,11 +162,23 @@ export function SegmentedField({ label, options, error, required, name, ...radio
       </legend>
       <div className={`grid gap-2 ${options.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
         {options.map((option) => (
-          <label key={option.value} className="cursor-pointer">
-            <input type="radio" value={option.value} name={name} className="peer sr-only" {...radioProps} />
+          <label
+            key={option.value}
+            onClick={(e) => { if (readOnly) e.preventDefault(); }}
+            className={readOnly ? 'cursor-not-allowed' : 'cursor-pointer'}
+          >
+            <input
+              type="radio"
+              value={option.value}
+              name={name}
+              tabIndex={readOnly ? -1 : undefined}
+              className="peer sr-only"
+              {...radioProps}
+            />
             <span className={`flex h-10 items-center justify-center rounded-lg border text-sm font-medium text-slate-700 transition-colors
               peer-checked:border-brand-700 peer-checked:bg-brand-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-600 peer-focus-visible:ring-offset-2
-              ${error ? 'border-rose-400' : 'border-slate-300 hover:bg-slate-50'}`}>
+              ${readOnly ? 'bg-slate-50 text-slate-500 peer-checked:opacity-85' : 'hover:bg-slate-50'}
+              ${error ? 'border-rose-400' : 'border-slate-300'}`}>
               {option.label}
             </span>
           </label>

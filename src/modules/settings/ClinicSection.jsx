@@ -20,7 +20,6 @@ const schema = z.object({
   registrationNo: optionalText('Registration number', 60),
   currencySymbol: requiredText('Currency symbol', 5),
   availabilityText: optionalText('Availability', 60),
-  sidebarMode: z.enum(['FULL', 'ICONS']),
   autoRefreshSeconds: z.coerce.number().int().min(0).max(600),
 });
 
@@ -30,7 +29,7 @@ const REFRESH_OPTIONS = [
   { value: '30', label: 'Every 30 seconds' }, { value: '60', label: 'Every minute' }, { value: '120', label: 'Every 2 minutes' },
 ];
 
-const pick = (settings) => ({ ...Object.fromEntries(Object.keys(schema.shape).map((key) => [key, settings[key] ?? ''])), sidebarMode: settings.sidebarMode || 'FULL', autoRefreshSeconds: String(settings.autoRefreshSeconds ?? 10) });
+const pick = (settings) => ({ ...Object.fromEntries(Object.keys(schema.shape).map((key) => [key, settings[key] ?? ''])), autoRefreshSeconds: String(settings.autoRefreshSeconds ?? 10) });
 
 /** Saves a partial change by merging it over the current settings (the API expects the whole record). */
 export function useSettingsSave(settings) {
@@ -63,7 +62,6 @@ function ClinicForm({ settings }) {
               <TextField label="Website" error={errorOf('website')} {...register('website')} />
               <TextField label="Registration number" error={errorOf('registrationNo')} {...register('registrationNo')} />
               <TextField label="Currency symbol" required hint="Used when showing fees and estimates" error={errorOf('currencySymbol')} {...register('currencySymbol')} />
-              <SelectField label="Menu style (default)" hint="Users can still collapse or expand the menu" options={[{ value: 'FULL', label: 'Full — icons and names' }, { value: 'ICONS', label: 'Compact — icons only' }]} {...register('sidebarMode')} />
               <SelectField label="Auto-refresh lists" hint="Queue, dashboard, admissions and patient lists update by themselves on every device"
                 options={REFRESH_OPTIONS} error={errorOf('autoRefreshSeconds')} {...register('autoRefreshSeconds')} />
               <TextField label="Availability highlight" placeholder="24×7" hint="Shown in the prescription header, e.g. 24×7" error={errorOf('availabilityText')} {...register('availabilityText')} />

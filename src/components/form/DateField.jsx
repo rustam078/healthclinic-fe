@@ -7,15 +7,25 @@ import { addDays, formatDate, isoDate } from '../../utils/format';
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH_NAMES = new Intl.DateTimeFormat('en-IN', { month: 'long' });
+const MONTH_YEAR = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' });
 
 function parseIso(value) {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  if (!value) return null;
+  if (/^\d{4}-\d{2}$/.test(value)) {
+    const [y, m] = value.split('-').map(Number);
+    return new Date(y, m - 1, 1);
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const [y, m, d] = value.split('-').map(Number);
   return new Date(y, m - 1, d);
 }
 
 function monthStart(date) {
   return new Date(date.getFullYear(), date.getMonth(), 1);
+}
+
+function toYearMonth(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
 
 function buildMonthGrid(month) {
@@ -39,7 +49,7 @@ function yearPageStartFor(year, minYear, maxYear) {
 }
 
 /**
- * Theme-styled calendar date picker (teal brand palette, day/month/year selector, viewport-clamped popover).
+ * Theme-styled calendar date/month picker (teal brand palette, day/month/year selector, viewport-clamped popover).
  * Renders only dates belonging to the visible month and always clamps inside the viewport bounds.
  */
 export default function DateField({
@@ -53,14 +63,16 @@ export default function DateField({
   min,
   max,
   allowClear,
+  granularity = 'day',
   disabled = false,
-  placeholder = 'Select date',
+  placeholder = granularity === 'month' ? 'Select month' : 'Select date',
   ariaLabel,
   size = 'md',
   className = '',
 }) {
+  const isMonthMode = granularity === 'month';
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState('days');
+  const [mode, setMode] = useState(isMonthMode ? 'months' : 'days');
   const [pos, setPos] = useState(null);
   const [cursor, setCursor] = useState(() => monthStart(parseIso(value) || parseIso(min) || new Date()));
   const [yearStart, setYearStart] = useState(() => (parseIso(value)?.getFullYear() || new Date().getFullYear()) - 6);
@@ -69,6 +81,7 @@ export default function DateField({
 
   const todayIso = isoDate();
   const tomorrowIso = isoDate(addDays(1));
+  const thisMonthIso = toYearMonth(new Date());
   const minDate = parseIso(min);
   const maxDate = parseIso(max);
   const minYear = minDate ? minDate.getFullYear() : null;
@@ -84,8 +97,8 @@ export default function DateField({
     const base = monthStart(parseIso(value) || parseIso(max && todayIso > max ? max : todayIso) || parseIso(min) || new Date());
     setCursor(base);
     setYearStart(yearPageStartFor(base.getFullYear(), minYear, maxYear));
-    setMode('days');
-  }, [open, value, min, max, todayIso, minYear, maxYear]);
+    setMode(isMonthMode ? 'months' : 'days');
+  }, [open, value, min, max, todayIso, minYear, maxYear, isMonthMode]);
 
   useLayoutEffect(() => {
     if (!open) return undefined;
@@ -123,13 +136,16 @@ export default function DateField({
       }
     };
     const onKey = (event) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setOpen(false);
+      }
     };
     document.addEventListener('pointerdown', onOutside);
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey, true);
     return () => {
       document.removeEventListener('pointerdown', onOutside);
-      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('keydown', onKey, true);
     };
   }, [open]);
 
@@ -158,6 +174,15 @@ export default function DateField({
   const effectiveError = Boolean(error || hasError);
   const showClear = (allowClear ?? !required) && Boolean(value);
 
+  const displayText = (() => {
+    if (!value) return placeholder;
+    if (isMonthMode) {
+      const parsed = parseIso(value);
+      return parsed ? MONTH_YEAR.format(parsed) : value;
+    }
+    return formatDate(value);
+  })();
+
   const pick = (iso) => {
     if (isDisabledDay(iso)) return;
     onChange?.(iso);
@@ -180,7 +205,13 @@ export default function DateField({
 
   const selectMonth = (monthIdx) => {
     if (isDisabledMonth(cursor.getFullYear(), monthIdx)) return;
-    setCursor(new Date(cursor.getFullYear(), monthIdx, 1));
+    const nextDate = new Date(cursor.getFullYear(), monthIdx, 1);
+    if (isMonthMode) {
+      onChange?.(toYearMonth(nextDate));
+      setOpen(false);
+      return;
+    }
+    setCursor(nextDate);
     setMode('days');
   };
 
@@ -205,12 +236,12 @@ export default function DateField({
             aria-expanded={open}
             aria-haspopup="dialog"
             aria-label={ariaLabel}
-            className={`${controlClass(effectiveError)} flex ${size === 'sm' ? 'h-8 px-2.5 text-xs' : 'h-10'} items-center justify-between gap-2 text-left`}
+            className={`${controlClass(effectiveError)} flex ${size === 'sm' ? 'h-9 px-2.5 text-xs' : 'h-10'} items-center justify-between gap-2 text-left`}
             {...aria}
             aria-invalid={effectiveError || undefined}
           >
             <span className={value ? 'truncate text-slate-900' : 'truncate text-slate-400'}>
-              {value ? formatDate(value) : placeholder}
+              {displayText}
             </span>
             <Calendar className="size-4 shrink-0 text-slate-400" aria-hidden />
           </button>
@@ -218,8 +249,9 @@ export default function DateField({
           {open && pos && createPortal(
             <div
               ref={panelRef}
+              data-popover-portal="true"
               role="dialog"
-              aria-label={label || ariaLabel || 'Choose date'}
+              aria-label={label || ariaLabel || (isMonthMode ? 'Choose month' : 'Choose date')}
               style={{
                 left: `${pos.left}px`,
                 top: `${pos.top}px`,
@@ -325,7 +357,9 @@ export default function DateField({
                 <div className="grid grid-cols-3 gap-1.5 py-1">
                   {MONTHS.map((name, idx) => {
                     const blocked = isDisabledMonth(cursor.getFullYear(), idx);
-                    const isCurrent = idx === cursor.getMonth();
+                    const isCurrent = isMonthMode
+                      ? `${cursor.getFullYear()}-${String(idx + 1).padStart(2, '0')}` === value
+                      : idx === cursor.getMonth();
                     return (
                       <button
                         key={name}
@@ -375,23 +409,37 @@ export default function DateField({
 
               <div className="mt-2 flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
                 <div className="flex gap-1.5">
-                  {!isDisabledDay(todayIso) && (
-                    <button
-                      type="button"
-                      onClick={() => pick(todayIso)}
-                      className="rounded-md px-2 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50"
-                    >
-                      Today
-                    </button>
-                  )}
-                  {!isDisabledDay(tomorrowIso) && (
-                    <button
-                      type="button"
-                      onClick={() => pick(tomorrowIso)}
-                      className="rounded-md px-2 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50"
-                    >
-                      Tomorrow
-                    </button>
+                  {isMonthMode ? (
+                    !isDisabledMonth(new Date().getFullYear(), new Date().getMonth()) && (
+                      <button
+                        type="button"
+                        onClick={() => { onChange?.(thisMonthIso); setOpen(false); }}
+                        className="rounded-md px-2 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50"
+                      >
+                        This month
+                      </button>
+                    )
+                  ) : (
+                    <>
+                      {!isDisabledDay(todayIso) && (
+                        <button
+                          type="button"
+                          onClick={() => pick(todayIso)}
+                          className="rounded-md px-2 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50"
+                        >
+                          Today
+                        </button>
+                      )}
+                      {!isDisabledDay(tomorrowIso) && (
+                        <button
+                          type="button"
+                          onClick={() => pick(tomorrowIso)}
+                          className="rounded-md px-2 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50"
+                        >
+                          Tomorrow
+                        </button>
+                      )}
+                    </>
                   )}
                 </div>
                 <div className="flex items-center gap-1">

@@ -5,6 +5,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/layout/PageHeader';
 import Tabs from '../../components/ui/Tabs';
+import ErrorBoundary from '../../components/ui/ErrorBoundary';
 import ClinicSection from './ClinicSection';
 import BrandingSection from './BrandingSection';
 import TemplateSection from './TemplateSection';
@@ -39,7 +40,9 @@ export default function SettingsPage() {
       <PageHeader title="Settings" />
       <div className="space-y-4">
         <Tabs tabs={sections} active={active.id} onChange={(id) => navigate(`/settings/${id}`)} label="Settings sections" />
-        {active.element}
+        <ErrorBoundary resetKey={active.id}>
+          {active.element}
+        </ErrorBoundary>
       </div>
     </>
   );

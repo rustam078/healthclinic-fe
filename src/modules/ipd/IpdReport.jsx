@@ -10,7 +10,7 @@ import { DateFilter, FilterBar, FilterSelect, REPORT_DATE_PRESETS } from '../../
 import { statusOptions } from '../../utils/status';
 import { useRoomTypeOptions } from '../../hooks/useLookups';
 import {
-  formatDate, formatDateTime, formatMoney, monthRange,
+  formatDate, formatDateTime, formatMoney, labelize, monthRange,
 } from '../../utils/format';
 import { ipdColumns } from './ipdColumns';
 

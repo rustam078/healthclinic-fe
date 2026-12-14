@@ -2,6 +2,7 @@ import { BarChart3, BedDouble, BedSingle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/layout/PageHeader';
 import Tabs, { useTab } from '../../components/ui/Tabs';
+import ErrorBoundary from '../../components/ui/ErrorBoundary';
 import Button from '../../components/ui/Button';
 import IpdList from './IpdList';
 import BedBoard from './BedBoard';
@@ -25,9 +26,11 @@ export default function IpdPage() {
       />
       <div className="space-y-4">
         <Tabs tabs={TABS} active={tab} onChange={setTab} label="IPD sections" />
-        {tab === 'admissions' && <IpdList />}
-        {tab === 'beds' && <BedBoard />}
-        {tab === 'reports' && <IpdReport />}
+        <ErrorBoundary resetKey={tab}>
+          {tab === 'admissions' && <IpdList />}
+          {tab === 'beds' && <BedBoard />}
+          {tab === 'reports' && <IpdReport />}
+        </ErrorBoundary>
       </div>
     </>
   );

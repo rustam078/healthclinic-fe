@@ -63,6 +63,13 @@ export default function BookingForm({ mutation, onCancel }) {
   const openAppt = preview.data?.openAppointment;
   const bookingBlocked = Boolean(activeIpdId || openAppt);
 
+  const hasSaved = (field) => Boolean(selected && selected[field] != null && String(selected[field]).trim() !== '');
+  const lockName = hasSaved('fullName');
+  const lockGender = hasSaved('gender');
+  const lockParent = hasSaved('emergencyContactName');
+  const lockDob = hasSaved('dateOfBirth');
+  const lockAddress = hasSaved('address');
+
   useEffect(() => {
     const patient = prefillQuery.data;
     if (patient && prefilledRef.current !== String(patient.id)) {
@@ -120,6 +127,8 @@ export default function BookingForm({ mutation, onCancel }) {
             required
             autoComplete="off"
             placeholder="Full name"
+            readOnly={lockName}
+            tabIndex={lockName ? -1 : undefined}
             className="sm:col-span-6 md:col-span-5 lg:col-span-5"
             error={errorOf('fullName')}
             {...register('fullName')}
@@ -171,7 +180,7 @@ export default function BookingForm({ mutation, onCancel }) {
             {...register('temperatureF')}
           />
           <div className="sm:col-span-12 lg:col-span-6">
-            <SegmentedField label="Sex" required options={GENDER_OPTIONS} error={errorOf('gender')} {...register('gender')} />
+            <SegmentedField label="Sex" required readOnly={lockGender} options={GENDER_OPTIONS} error={errorOf('gender')} {...register('gender')} />
           </div>
         </div>
 
@@ -181,6 +190,8 @@ export default function BookingForm({ mutation, onCancel }) {
             required
             autoComplete="off"
             maxLength={100}
+            readOnly={lockParent}
+            tabIndex={lockParent ? -1 : undefined}
             placeholder="Mother or father name"
             className="lg:col-span-4"
             error={errorOf('emergencyContactName')}
@@ -190,7 +201,7 @@ export default function BookingForm({ mutation, onCancel }) {
             <Controller
               name="dateOfBirth"
               control={control}
-              render={({ field }) => <AgeInput compact value={field.value} onChange={field.onChange} error={errorOf('dateOfBirth')} />}
+              render={({ field }) => <AgeInput compact readOnly={lockDob} value={field.value} onChange={field.onChange} error={errorOf('dateOfBirth')} />}
             />
           </div>
         </div>
@@ -199,6 +210,8 @@ export default function BookingForm({ mutation, onCancel }) {
           label="Address"
           required
           maxLength={50}
+          readOnly={lockAddress}
+          tabIndex={lockAddress ? -1 : undefined}
           labelRight={`${(watch('address') || '').length}/50`}
           placeholder="House, street or area (max 50 chars)"
           error={errorOf('address')}
@@ -343,7 +356,7 @@ function SelectedBanner({ patient }) {
   return (
     <p className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs text-emerald-900 sm:text-sm">
       <UserCheck className="size-4 shrink-0" aria-hidden />
-      <span>Existing patient: <strong>{patient.fullName}</strong> ({patient.patientCode}). Edits update their record.</span>
+      <span>Existing patient: <strong>{patient.fullName}</strong> ({patient.patientCode}). Existing details are read-only here (only missing fields can be filled; edit in Patients).</span>
     </p>
   );
 }

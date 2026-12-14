@@ -1,14 +1,12 @@
 import { CalendarDays, ChevronDown, MoveRight } from 'lucide-react';
 import { usePopover } from '../../components/ui/usePopover';
-import { monthRange } from '../../utils/format';
+import DateField from '../../components/form/DateField';
+import { isoDate, monthRange } from '../../utils/format';
 import { PERIODS, periodLabel, rangeText } from './dashboardPeriod';
-
-const inputClass = 'h-10 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-700 '
-  + 'focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none';
 
 /**
  * Period selector button opening a popover with quick ranges, a particular month, and a custom date range.
- * Stays viewport-safe on phones, tablets, and desktops and clamps inverted custom date ranges.
+ * Uses themed DateField pickers with no native browser date/month popups.
  */
 export default function PeriodPicker({ filters, setFilters, range }) {
   const { open, setOpen, ref } = usePopover();
@@ -36,6 +34,7 @@ export default function PeriodPicker({ filters, setFilters, range }) {
 }
 
 function PeriodPanel({ filters, range, setFilters, choose, close }) {
+  const today = isoDate();
   const applyCustom = (changes) => {
     const nextFrom = changes.from ?? range.from;
     let nextTo = changes.to ?? range.to;
@@ -72,33 +71,37 @@ function PeriodPanel({ filters, range, setFilters, choose, close }) {
       </Section>
 
       <Section title="Particular month" divided>
-        <input
-          type="month"
-          aria-label="Month"
-          className={inputClass}
-          value={filters.period === 'custom' ? range.from.slice(0, 7) : ''}
-          onChange={(event) => event.target.value && choose({ period: 'custom', ...monthRange(new Date(`${event.target.value}-01T00:00`)) })}
+        <DateField
+          granularity="month"
+          ariaLabel="Month"
+          min="2020-01"
+          max={today}
+          value={filters.period === 'custom' && range.from ? range.from.slice(0, 7) : ''}
+          placeholder="Select month"
+          onChange={(ym) => ym && choose({ period: 'custom', ...monthRange(new Date(`${ym}-01T00:00`)) })}
         />
       </Section>
 
       <Section title="Custom date range" divided>
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-          <input
-            type="date"
-            aria-label="Start date"
-            className={inputClass}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+          <DateField
+            size="sm"
+            ariaLabel="Start date"
+            min="2020-01-01"
+            max={range.to && range.to < today ? range.to : today}
+            allowClear={false}
             value={range.from}
-            max={range.to || undefined}
-            onChange={(event) => event.target.value && applyCustom({ from: event.target.value })}
+            onChange={(val) => val && applyCustom({ from: val })}
           />
           <MoveRight className="size-4 text-slate-400" aria-hidden />
-          <input
-            type="date"
-            aria-label="End date"
-            className={inputClass}
+          <DateField
+            size="sm"
+            ariaLabel="End date"
+            min={range.from || '2020-01-01'}
+            max={today}
+            allowClear={false}
             value={range.to}
-            min={range.from || undefined}
-            onChange={(event) => event.target.value && applyCustom({ to: event.target.value })}
+            onChange={(val) => val && applyCustom({ to: val })}
           />
         </div>
         <div className="mt-2.5 flex justify-end">

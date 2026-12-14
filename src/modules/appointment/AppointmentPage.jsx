@@ -7,6 +7,7 @@ import { useList } from '../../hooks/useResource';
 import { useLiveList } from '../../hooks/useLiveList';
 import PageHeader from '../../components/layout/PageHeader';
 import Tabs, { useTab } from '../../components/ui/Tabs';
+import ErrorBoundary from '../../components/ui/ErrorBoundary';
 import Button from '../../components/ui/Button';
 import { isoDate } from '../../utils/format';
 import AppointmentList from './AppointmentList';
@@ -60,10 +61,12 @@ export default function AppointmentPage() {
       />
       <div className="space-y-4">
         <Tabs tabs={tabs} active={tab} onChange={setTab} label="Appointment sections" />
-        {tab === 'appointments' && <AppointmentList onCount={setQueueCount} />}
-        {tab === 'walk-ins' && <WalkInList onNewGuest={() => setGuestOpen(true)} />}
-        {tab === 'requests' && <DeleteRequestList />}
-        {tab === 'reports' && <AppointmentReport />}
+        <ErrorBoundary resetKey={tab}>
+          {tab === 'appointments' && <AppointmentList onCount={setQueueCount} />}
+          {tab === 'walk-ins' && <WalkInList onNewGuest={() => setGuestOpen(true)} />}
+          {tab === 'requests' && <DeleteRequestList />}
+          {tab === 'reports' && <AppointmentReport />}
+        </ErrorBoundary>
       </div>
       <WalkInModal open={guestOpen} onClose={() => setGuestOpen(false)} />
     </>
