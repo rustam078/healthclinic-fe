@@ -53,7 +53,7 @@ const PAGE_PRESETS = [
 /** Configure printable templates; the preview updates instantly as dimensions change. */
 export default function TemplateSection() {
   const query = useQuery({ queryKey: [templatesApi.key], queryFn: templatesApi.list });
-  const [type, setType] = useState('APPOINTMENT_SLIP');
+  const [type, setType] = useState('PRESCRIPTION');
   return (
     <QueryState query={query}>
       {(templates) => {

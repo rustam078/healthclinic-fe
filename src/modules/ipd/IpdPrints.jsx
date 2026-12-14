@@ -31,7 +31,7 @@ function PatientAndStayHeader({ admission }) {
         <MetaItem label="Doctor" value={admission.doctorName} />
         <MetaItem label="Admitted" value={formatDateTime(admission.admittedAt)} />
         <MetaItem label={admission.dischargedAt ? 'Discharged' : 'Status'} value={admission.dischargedAt ? formatDateTime(admission.dischargedAt) : 'Still admitted'} />
-        <MetaItem label="Room / Bed" value={`Rm ${admission.roomNumber} · Bed ${admission.bedNumber} (${labelize(admission.roomType)})`} />
+        <MetaItem label="Room / Bed" value={`Rm ${admission.roomNumber} · Bed ${admission.bedNumber} (${admission.roomType}${admission.floorName ? ` · ${admission.floorName}` : ''})`} />
         <MetaItem label="Reason" value={admission.reason} wide />
       </div>
     </CompactSection>
@@ -84,7 +84,7 @@ function StayBlock({ admission, currency }) {
         <tbody>
           {stays.map((stay) => (
             <tr key={stay.id} className="border-b border-slate-100">
-              <td className="py-1 pr-2">Rm {stay.roomNumber} · Bed {stay.bedNumber} ({labelize(stay.roomType)})</td>
+              <td className="py-1 pr-2">Rm {stay.roomNumber} · Bed {stay.bedNumber} ({stay.roomType})</td>
               <td className="py-1 pr-2">{formatDateTime(stay.startedAt)}</td>
               <td className="py-1 pr-2">{stay.endedAt ? formatDateTime(stay.endedAt) : 'Ongoing'}</td>
               <td className="py-1 pr-2 text-right tabular-nums">{stay.days}</td>

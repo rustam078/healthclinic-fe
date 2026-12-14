@@ -10,7 +10,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
  * gated by role permissions in Settings -> Permissions.
  */
 export function useAppointmentActions({ onDeleted } = {}) {
-  const { user, can, canDo } = useAuth();
+  const { can, canDo } = useAuth();
   const isApprover = canDo('APPOINTMENT_APPROVE_DELETE');
   const [deleting, setDeleting] = useState(null);
   const [markingNoShow, setMarkingNoShow] = useState(null);
@@ -43,7 +43,7 @@ export function useAppointmentActions({ onDeleted } = {}) {
   const canWrite = (row) => can('APPOINTMENT', 'WRITE') && ['SCHEDULED', 'ADMITTED'].includes(row?.status) && canDo('APPOINTMENT_COMPLETE');
   const canViewRx = (row) => ['COMPLETED', 'ADMITTED'].includes(row?.status) && (canDo('PRESCRIPTION_VIEW') || canDo('APPOINTMENT_COMPLETE'));
   const canPrioritize = (row) => canAct(row) && canDo('APPOINTMENT_PRIORITIZE') && !row.deletePending && !row.priorityStatus;
-  const canAckPriority = (row) => user?.role === 'STAFF' && canAct(row) && row?.priorityStatus === 'REQUESTED';
+  const canAckPriority = (row) => canAct(row) && canDo('APPOINTMENT_PRIORITY_ACK') && row?.priorityStatus === 'REQUESTED';
   const canCancelPriority = (row) => canAct(row) && canDo('APPOINTMENT_PRIORITIZE') && Boolean(row?.priorityStatus);
   const canMarkNoShow = (row) => canAct(row)
     && (canDo('APPOINTMENT_BOOK') || canDo('APPOINTMENT_COMPLETE'))

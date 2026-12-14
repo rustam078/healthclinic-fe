@@ -85,7 +85,7 @@ function IpdDetail({ admission }) {
           tone="bg-brand-50 text-brand-700"
           label={discharged ? 'Last bed' : 'Current bed'}
           value={`Rm ${admission.roomNumber} · Bed ${admission.bedNumber}`}
-          sub={`${labelize(admission.roomType)} · ${formatMoney(admission.dailyCharge, currency)}/day`}
+          sub={`${admission.roomType}${admission.floorName ? ` · ${admission.floorName}` : ''} · ${formatMoney(admission.dailyCharge, currency)}/day`}
         />
         <KpiCard
           icon={CalendarRange}
@@ -382,7 +382,8 @@ function StayHistory({ stays, total, currency }) {
                 <td className="px-4 py-2.5">
                   <div className="flex flex-wrap items-center gap-1.5 font-medium text-slate-900">
                     <span>Room {stay.roomNumber} · Bed {stay.bedNumber}</span>
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-normal text-slate-600">{labelize(stay.roomType)}</span>
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-normal text-slate-600">{stay.roomType}</span>
+                    {stay.floorName && <span className="text-xs font-normal text-slate-500">{stay.floorName}</span>}
                     {stay.current && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800">Current</span>}
                   </div>
                   {stay.transferNote && <p className="mt-0.5 text-xs text-slate-500">{stay.transferNote}</p>}

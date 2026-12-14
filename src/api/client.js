@@ -28,6 +28,25 @@ export function onSessionExpired(listener) {
   return () => listeners.delete(listener);
 }
 
+let csrfRefreshPromise = null;
+
+function refreshCsrfToken() {
+  if (!csrfRefreshPromise) {
+    csrfRefreshPromise = client.get('/auth/csrf').finally(() => {
+      csrfRefreshPromise = null;
+    });
+  }
+  return csrfRefreshPromise;
+}
+
+function clearStaleCsrfHeader(config) {
+  if (typeof config.headers?.delete === 'function') {
+    config.headers.delete('X-XSRF-TOKEN');
+  } else if (config.headers) {
+    delete config.headers['X-XSRF-TOKEN'];
+  }
+}
+
 function toApiError(error) {
   if (!error.response) {
     return new ApiError(0, 'Cannot reach the server. Check your connection and try again.');
@@ -39,9 +58,18 @@ function toApiError(error) {
 
 client.interceptors.response.use(
   (response) => response.data,
-  (error) => {
+  async (error) => {
+    const config = error.config;
+    const isCsrfError = error.response?.status === 403 && error.response?.headers?.['x-auth-reason'] === 'csrf';
+    if (isCsrfError && config && !config._csrfRetried) {
+      config._csrfRetried = true;
+      clearStaleCsrfHeader(config);
+      await refreshCsrfToken().catch(() => {});
+      return client.request(config);
+    }
+
     const apiError = toApiError(error);
-    const isAuthCall = error.config?.url?.startsWith('/auth/');
+    const isAuthCall = config?.url?.startsWith('/auth/');
     if (apiError.status === 401 && !isAuthCall) listeners.forEach((listener) => listener());
     return Promise.reject(apiError);
   },

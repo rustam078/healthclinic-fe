@@ -102,6 +102,7 @@ const ACTIONS = [
   { id: 'WALK_IN_CREATE', label: 'Add guest walk-in visits', hint: 'Usually front-desk staff' },
   { id: 'APPOINTMENT_COMPLETE', label: 'Write prescriptions & complete appointments', hint: 'Usually the doctor. Editing a completed prescription is always administrator only' },
   { id: 'APPOINTMENT_PRIORITIZE', label: 'Request patient priority', hint: 'Ask staff to see a waiting patient earlier without changing token numbers' },
+  { id: 'APPOINTMENT_PRIORITY_ACK', label: 'Acknowledge patient priority requests', hint: 'Accept doctor priority requests from the front-desk queue' },
   { id: 'WALK_IN_RESPOND', label: 'Respond & complete guest walk-in visits', hint: 'Accept, set wait time, defer, decline or mark guest visitors done' },
   { id: 'APPOINTMENT_APPROVE_DELETE', label: 'Approve appointment deletions', hint: 'Others can only request a deletion' },
   { id: 'PRESCRIPTION_VIEW', label: 'View & print prescriptions', hint: 'Completed prescriptions, read-only' },

@@ -47,7 +47,7 @@ export default function AdmissionForm({ admission, patient: initialPatient, lock
                 required
                 loading={beds.isLoading}
                 placeholder="Search or select room / bed"
-                searchPlaceholder="Search room, ICU, general, bed…"
+                searchPlaceholder="Search floor, room, ICU, general, bed…"
                 groups={beds.options}
                 value={field.value}
                 onChange={field.onChange}

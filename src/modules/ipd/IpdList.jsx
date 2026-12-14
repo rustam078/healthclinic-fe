@@ -12,10 +12,10 @@ import { DateFilter, FilterBar, FilterSelect, LIST_DATE_PRESETS } from '../../co
 import { EmptyState } from '../../components/ui/States';
 import Button from '../../components/ui/Button';
 import { statusOptions } from '../../utils/status';
-import { ROOM_TYPE_OPTIONS } from '../../utils/options';
+import { useRoomTypeOptions } from '../../hooks/useLookups';
 import { ipdColumns } from './ipdColumns';
 
-const DEFAULTS = { search: '', status: 'ADMITTED', type: '', from: '', to: '' };
+const DEFAULTS = { search: '', status: 'ADMITTED', roomTypeId: '', from: '', to: '' };
 
 export default function IpdList() {
   const navigate = useNavigate();
@@ -23,13 +23,14 @@ export default function IpdList() {
   const { data: settings } = useClinicSettings();
   const [filters, setFilters] = useFilters(DEFAULTS);
   const query = useList(ipdApi, filters, useLiveList());
+  const roomTypes = useRoomTypeOptions();
 
   const toolbar = (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
       <SearchBar value={filters.search} onChange={(search) => setFilters({ search })} placeholder="Search patient, mobile or IPD no." className="md:max-w-sm lg:w-64" />
       <FilterBar>
         <FilterSelect label="Status" value={filters.status} onChange={(status) => setFilters({ status })} options={statusOptions('ipd')} />
-        <FilterSelect label="Room type" value={filters.type} onChange={(type) => setFilters({ type })} options={ROOM_TYPE_OPTIONS} />
+        <FilterSelect label="Room type" value={filters.roomTypeId} onChange={(roomTypeId) => setFilters({ roomTypeId })} options={roomTypes.options} />
         <DateFilter from={filters.from} to={filters.to} onChange={setFilters} presets={LIST_DATE_PRESETS} align="right" />
       </FilterBar>
     </div>

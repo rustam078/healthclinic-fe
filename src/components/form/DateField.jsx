@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { FormField, controlClass } from './Fields';
 import { addDays, formatDate, isoDate } from '../../utils/format';
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-const MONTH_FORMAT = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' });
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH_NAMES = new Intl.DateTimeFormat('en-IN', { month: 'long' });
 
 function parseIso(value) {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
@@ -17,55 +18,105 @@ function monthStart(date) {
   return new Date(date.getFullYear(), date.getMonth(), 1);
 }
 
-function buildCalendarDays(month) {
-  const first = monthStart(month);
-  const startOffset = first.getDay();
-  const gridStart = new Date(first.getFullYear(), first.getMonth(), 1 - startOffset);
-  return Array.from({ length: 42 }, (_, idx) => {
-    const day = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + idx);
-    return {
-      date: day,
-      iso: isoDate(day),
-      inMonth: day.getMonth() === month.getMonth(),
-    };
+function buildMonthGrid(month) {
+  const year = month.getFullYear();
+  const monthIdx = month.getMonth();
+  const leadingBlanks = monthStart(month).getDay();
+  const totalDays = new Date(year, monthIdx + 1, 0).getDate();
+  const days = Array.from({ length: totalDays }, (_, idx) => {
+    const date = new Date(year, monthIdx, idx + 1);
+    return { date, iso: isoDate(date) };
   });
+  return { leadingBlanks, days };
+}
+
+function yearPageStartFor(year, minYear, maxYear) {
+  const maxStart = maxYear != null ? maxYear - 11 : null;
+  let start = year - 6;
+  if (maxStart != null && start > maxStart) start = maxStart;
+  if (minYear != null && start < minYear) start = minYear;
+  return start;
 }
 
 /**
- * Theme-styled calendar date picker (teal brand palette, viewport-safe popover across mobile/tablet/desktop).
- * Replaces native browser <input type="date"> popups while reading/writing standard YYYY-MM-DD strings.
+ * Theme-styled calendar date picker (teal brand palette, day/month/year selector, viewport-clamped popover).
+ * Renders only dates belonging to the visible month and always clamps inside the viewport bounds.
  */
 export default function DateField({
-  label, value, onChange, error, hint, required, min, max, disabled = false, placeholder = 'Select date', size = 'md', className = '',
+  label,
+  value,
+  onChange,
+  error,
+  hasError = false,
+  hint,
+  required,
+  min,
+  max,
+  allowClear,
+  disabled = false,
+  placeholder = 'Select date',
+  ariaLabel,
+  size = 'md',
+  className = '',
 }) {
   const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState('days');
   const [pos, setPos] = useState(null);
   const [cursor, setCursor] = useState(() => monthStart(parseIso(value) || parseIso(min) || new Date()));
+  const [yearStart, setYearStart] = useState(() => (parseIso(value)?.getFullYear() || new Date().getFullYear()) - 6);
   const triggerRef = useRef(null);
   const panelRef = useRef(null);
 
   const todayIso = isoDate();
   const tomorrowIso = isoDate(addDays(1));
+  const minDate = parseIso(min);
+  const maxDate = parseIso(max);
+  const minYear = minDate ? minDate.getFullYear() : null;
+  const maxYear = maxDate ? maxDate.getFullYear() : null;
+  const minMonth = minDate ? monthStart(minDate) : null;
+  const maxMonth = maxDate ? monthStart(maxDate) : null;
 
   useEffect(() => {
+    if (!open) {
+      setPos(null);
+      return;
+    }
+    const base = monthStart(parseIso(value) || parseIso(max && todayIso > max ? max : todayIso) || parseIso(min) || new Date());
+    setCursor(base);
+    setYearStart(yearPageStartFor(base.getFullYear(), minYear, maxYear));
+    setMode('days');
+  }, [open, value, min, max, todayIso, minYear, maxYear]);
+
+  useLayoutEffect(() => {
     if (!open) return undefined;
-    setCursor(monthStart(parseIso(value) || parseIso(min) || new Date()));
 
     const place = () => {
       const rect = triggerRef.current?.getBoundingClientRect();
       if (!rect) return;
       const width = Math.min(296, window.innerWidth - 16);
       const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const above = spaceBelow < 330 && rect.top > spaceBelow;
-      setPos({
-        left,
-        width,
-        top: above ? rect.top - 6 : rect.bottom + 6,
-        above,
-      });
+      const panelHeight = Math.min(panelRef.current?.offsetHeight || 310, window.innerHeight - 16);
+      const spaceBelow = window.innerHeight - rect.bottom - 8;
+      const spaceAbove = rect.top - 8;
+      const showAbove = spaceBelow < panelHeight && spaceAbove > spaceBelow;
+      const rawTop = showAbove ? rect.top - 6 - panelHeight : rect.bottom + 6;
+      const top = Math.max(8, Math.min(rawTop, window.innerHeight - panelHeight - 8));
+      setPos({ left, top, width });
     };
 
+    place();
+    const raf = requestAnimationFrame(place);
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [open, mode, cursor]);
+
+  useEffect(() => {
+    if (!open) return undefined;
     const onOutside = (event) => {
       if (!triggerRef.current?.contains(event.target) && !panelRef.current?.contains(event.target)) {
         setOpen(false);
@@ -74,33 +125,72 @@ export default function DateField({
     const onKey = (event) => {
       if (event.key === 'Escape') setOpen(false);
     };
-
-    place();
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
     document.addEventListener('pointerdown', onOutside);
     document.addEventListener('keydown', onKey);
     return () => {
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
       document.removeEventListener('pointerdown', onOutside);
       document.removeEventListener('keydown', onKey);
     };
-  }, [open, value, min]);
+  }, [open]);
 
   const isDisabledDay = (iso) => Boolean((min && iso < min) || (max && iso > max));
-  const minMonth = min ? monthStart(parseIso(min)) : null;
-  const maxMonth = max ? monthStart(parseIso(max)) : null;
+  const isDisabledMonth = (year, monthIdx) => {
+    const start = new Date(year, monthIdx, 1);
+    return Boolean((minMonth && start < minMonth) || (maxMonth && start > maxMonth));
+  };
+  const isDisabledYear = (year) => Boolean((minYear != null && year < minYear) || (maxYear != null && year > maxYear));
+
   const prevMonth = new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1);
   const nextMonth = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
-  const canPrev = !minMonth || prevMonth >= minMonth;
-  const canNext = !maxMonth || nextMonth <= maxMonth;
-  const days = buildCalendarDays(cursor);
+  const canPrev = mode === 'days'
+    ? !minMonth || prevMonth >= minMonth
+    : mode === 'months'
+      ? !isDisabledYear(cursor.getFullYear() - 1)
+      : minYear == null || yearStart > minYear;
+  const canNext = mode === 'days'
+    ? !maxMonth || nextMonth <= maxMonth
+    : mode === 'months'
+      ? !isDisabledYear(cursor.getFullYear() + 1)
+      : maxYear == null || yearStart + 11 < maxYear;
+
+  const { leadingBlanks, days } = buildMonthGrid(cursor);
+  const years = Array.from({ length: 12 }, (_, idx) => yearStart + idx);
+  const effectiveError = Boolean(error || hasError);
+  const showClear = (allowClear ?? !required) && Boolean(value);
 
   const pick = (iso) => {
     if (isDisabledDay(iso)) return;
     onChange?.(iso);
     setOpen(false);
+  };
+
+  const handleHeaderPrev = () => {
+    if (!canPrev) return;
+    if (mode === 'days') setCursor(prevMonth);
+    else if (mode === 'months') setCursor(new Date(cursor.getFullYear() - 1, cursor.getMonth(), 1));
+    else setYearStart((y) => (minYear != null ? Math.max(minYear, y - 12) : y - 12));
+  };
+
+  const handleHeaderNext = () => {
+    if (!canNext) return;
+    if (mode === 'days') setCursor(nextMonth);
+    else if (mode === 'months') setCursor(new Date(cursor.getFullYear() + 1, cursor.getMonth(), 1));
+    else setYearStart((y) => (maxYear != null ? Math.min(maxYear - 11, y + 12) : y + 12));
+  };
+
+  const selectMonth = (monthIdx) => {
+    if (isDisabledMonth(cursor.getFullYear(), monthIdx)) return;
+    setCursor(new Date(cursor.getFullYear(), monthIdx, 1));
+    setMode('days');
+  };
+
+  const selectYear = (year) => {
+    if (isDisabledYear(year)) return;
+    let monthIdx = cursor.getMonth();
+    if (minYear === year && minDate && monthIdx < minDate.getMonth()) monthIdx = minDate.getMonth();
+    if (maxYear === year && maxDate && monthIdx > maxDate.getMonth()) monthIdx = maxDate.getMonth();
+    setCursor(new Date(year, monthIdx, 1));
+    setMode('months');
   };
 
   return (
@@ -114,8 +204,10 @@ export default function DateField({
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-haspopup="dialog"
-            className={`${controlClass(error)} flex ${size === 'sm' ? 'h-8 px-2.5 text-xs' : 'h-10'} items-center justify-between gap-2 text-left`}
+            aria-label={ariaLabel}
+            className={`${controlClass(effectiveError)} flex ${size === 'sm' ? 'h-8 px-2.5 text-xs' : 'h-10'} items-center justify-between gap-2 text-left`}
             {...aria}
+            aria-invalid={effectiveError || undefined}
           >
             <span className={value ? 'truncate text-slate-900' : 'truncate text-slate-400'}>
               {value ? formatDate(value) : placeholder}
@@ -127,99 +219,183 @@ export default function DateField({
             <div
               ref={panelRef}
               role="dialog"
-              aria-label={label || 'Choose date'}
+              aria-label={label || ariaLabel || 'Choose date'}
               style={{
                 left: `${pos.left}px`,
                 top: `${pos.top}px`,
                 width: `${pos.width}px`,
-                transform: pos.above ? 'translateY(-100%)' : 'none',
               }}
-              className="fixed z-[70] rounded-xl border border-slate-200 bg-white p-3 shadow-xl"
+              className="fixed z-[70] max-h-[calc(100vh-16px)] overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 shadow-xl"
             >
               <div className="mb-2 flex items-center justify-between gap-1">
                 <button
                   type="button"
                   disabled={!canPrev}
-                  onClick={() => canPrev && setCursor(prevMonth)}
-                  aria-label="Previous month"
+                  onClick={handleHeaderPrev}
+                  aria-label="Previous"
                   className="inline-flex size-8 items-center justify-center rounded-lg text-slate-600 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-30"
                 >
                   <ChevronLeft className="size-4" />
                 </button>
-                <span className="text-sm font-semibold text-slate-900">
-                  {MONTH_FORMAT.format(cursor)}
-                </span>
+
+                <div className="flex items-center gap-1">
+                  {mode === 'days' && (
+                    <button
+                      type="button"
+                      onClick={() => setMode('months')}
+                      className="rounded-md px-2 py-1 text-sm font-semibold text-slate-900 hover:bg-brand-50 hover:text-brand-800"
+                    >
+                      {MONTH_NAMES.format(cursor)}
+                    </button>
+                  )}
+                  {mode !== 'years' ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setYearStart(yearPageStartFor(cursor.getFullYear(), minYear, maxYear));
+                        setMode('years');
+                      }}
+                      className="rounded-md px-2 py-1 text-sm font-semibold text-slate-900 hover:bg-brand-50 hover:text-brand-800"
+                    >
+                      {cursor.getFullYear()}
+                    </button>
+                  ) : (
+                    <span className="px-2 py-1 text-sm font-semibold text-slate-900 tabular-nums">
+                      {years[0]} – {years[years.length - 1]}
+                    </span>
+                  )}
+                </div>
+
                 <button
                   type="button"
                   disabled={!canNext}
-                  onClick={() => canNext && setCursor(nextMonth)}
-                  aria-label="Next month"
+                  onClick={handleHeaderNext}
+                  aria-label="Next"
                   className="inline-flex size-8 items-center justify-center rounded-lg text-slate-600 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-30"
                 >
                   <ChevronRight className="size-4" />
                 </button>
               </div>
 
-              <div className="mb-1 grid grid-cols-7 text-center">
-                {WEEKDAYS.map((day) => (
-                  <span key={day} className="py-1 text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
-                    {day}
-                  </span>
-                ))}
-              </div>
+              {mode === 'days' && (
+                <>
+                  <div className="mb-1 grid grid-cols-7 text-center">
+                    {WEEKDAYS.map((day) => (
+                      <span key={day} className="py-1 text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
+                        {day}
+                      </span>
+                    ))}
+                  </div>
 
-              <div className="grid grid-cols-7 gap-0.5">
-                {days.map((day) => {
-                  const blocked = isDisabledDay(day.iso);
-                  const selected = day.iso === value;
-                  const isToday = day.iso === todayIso;
-                  return (
-                    <button
-                      key={day.iso}
-                      type="button"
-                      disabled={blocked}
-                      onClick={() => pick(day.iso)}
-                      aria-label={formatDate(day.iso)}
-                      aria-pressed={selected}
-                      className={`flex h-9 items-center justify-center rounded-lg text-sm tabular-nums transition-colors ${
-                        selected
-                          ? 'bg-brand-700 font-semibold text-white shadow-xs'
-                          : blocked
-                            ? 'cursor-not-allowed text-slate-300'
-                            : isToday
-                              ? 'bg-brand-50 font-semibold text-brand-800 ring-1 ring-inset ring-brand-500 hover:bg-brand-100'
-                              : day.inMonth
-                                ? 'text-slate-700 hover:bg-brand-50 hover:text-brand-800'
-                                : 'text-slate-400 hover:bg-slate-100'
-                      }`}
-                    >
-                      {day.date.getDate()}
-                    </button>
-                  );
-                })}
-              </div>
+                  <div className="grid grid-cols-7 gap-0.5">
+                    {Array.from({ length: leadingBlanks }, (_, idx) => (
+                      <div key={`blank-${idx}`} className="h-9" aria-hidden />
+                    ))}
+                    {days.map((day) => {
+                      const blocked = isDisabledDay(day.iso);
+                      const selected = day.iso === value;
+                      const isToday = day.iso === todayIso;
+                      return (
+                        <button
+                          key={day.iso}
+                          type="button"
+                          disabled={blocked}
+                          onClick={() => pick(day.iso)}
+                          aria-label={formatDate(day.iso)}
+                          aria-pressed={selected}
+                          className={`flex h-9 items-center justify-center rounded-lg text-sm tabular-nums transition-colors ${
+                            selected
+                              ? 'bg-brand-700 font-semibold text-white shadow-xs'
+                              : blocked
+                                ? 'cursor-not-allowed text-slate-300'
+                                : isToday
+                                  ? 'bg-brand-50 font-semibold text-brand-800 ring-1 ring-inset ring-brand-500 hover:bg-brand-100'
+                                  : 'text-slate-700 hover:bg-brand-50 hover:text-brand-800'
+                          }`}
+                        >
+                          {day.date.getDate()}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+
+              {mode === 'months' && (
+                <div className="grid grid-cols-3 gap-1.5 py-1">
+                  {MONTHS.map((name, idx) => {
+                    const blocked = isDisabledMonth(cursor.getFullYear(), idx);
+                    const isCurrent = idx === cursor.getMonth();
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        disabled={blocked}
+                        onClick={() => selectMonth(idx)}
+                        className={`rounded-lg py-2.5 text-sm font-medium transition-colors ${
+                          isCurrent
+                            ? 'bg-brand-700 text-white shadow-xs'
+                            : blocked
+                              ? 'cursor-not-allowed text-slate-300'
+                              : 'text-slate-700 hover:bg-brand-50 hover:text-brand-800'
+                        }`}
+                      >
+                        {name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {mode === 'years' && (
+                <div className="grid grid-cols-3 gap-1.5 py-1">
+                  {years.map((year) => {
+                    const blocked = isDisabledYear(year);
+                    const isCurrent = year === cursor.getFullYear();
+                    return (
+                      <button
+                        key={year}
+                        type="button"
+                        disabled={blocked}
+                        onClick={() => selectYear(year)}
+                        className={`rounded-lg py-2.5 text-sm font-medium tabular-nums transition-colors ${
+                          isCurrent
+                            ? 'bg-brand-700 text-white shadow-xs'
+                            : blocked
+                              ? 'cursor-not-allowed text-slate-300'
+                              : 'text-slate-700 hover:bg-brand-50 hover:text-brand-800'
+                        }`}
+                      >
+                        {year}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               <div className="mt-2 flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
                 <div className="flex gap-1.5">
-                  <button
-                    type="button"
-                    disabled={isDisabledDay(todayIso)}
-                    onClick={() => pick(todayIso)}
-                    className="rounded-md px-2 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    Today
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isDisabledDay(tomorrowIso)}
-                    onClick={() => pick(tomorrowIso)}
-                    className="rounded-md px-2 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    Tomorrow
-                  </button>
+                  {!isDisabledDay(todayIso) && (
+                    <button
+                      type="button"
+                      onClick={() => pick(todayIso)}
+                      className="rounded-md px-2 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50"
+                    >
+                      Today
+                    </button>
+                  )}
+                  {!isDisabledDay(tomorrowIso) && (
+                    <button
+                      type="button"
+                      onClick={() => pick(tomorrowIso)}
+                      className="rounded-md px-2 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50"
+                    >
+                      Tomorrow
+                    </button>
+                  )}
                 </div>
                 <div className="flex items-center gap-1">
-                  {!required && value && (
+                  {showClear && (
                     <button
                       type="button"
                       onClick={() => { onChange?.(''); setOpen(false); }}

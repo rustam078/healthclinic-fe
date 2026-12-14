@@ -10,7 +10,7 @@ const PrintContext = createContext(null);
 
 /**
  * Renders a document into a print-only area and opens the browser print dialog.
- * Usage: const print = usePrint(); print({ type: 'APPOINTMENT_SLIP', title, content: <... /> })
+ * Usage: const print = usePrint(); print({ type: 'ADMISSION_FORM', title, content: <... /> })
  */
 export function PrintProvider({ children }) {
   const [job, setJob] = useState(null);

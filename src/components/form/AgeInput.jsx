@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ageParts, ageText, dobFromParts } from '../../utils/age';
 import { isoDate } from '../../utils/format';
 import { controlClass } from './Fields';
+import DateField from './DateField';
 
 const EMPTY = { years: '', months: '', days: '' };
 const toStrings = (parts) => (parts ? { years: String(parts.years), months: String(parts.months), days: String(parts.days) } : EMPTY);
@@ -16,7 +17,6 @@ const PARTS = [
  * 0 years 5 months 18 days fills the date of birth; picking a date fills the age. Both stay in sync.
  */
 export default function AgeInput({ value, onChange, error, compact = false, required = false }) {
-  const id = useId();
   const [parts, setParts] = useState(() => toStrings(ageParts(value)));
   const emitted = useRef(value);
 
@@ -47,7 +47,16 @@ export default function AgeInput({ value, onChange, error, compact = false, requ
         )}
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <input id={`${id}-dob`} type="date" aria-label="Date of birth" max={isoDate()} value={value || ''} onChange={(e) => changeDate(e.target.value)} className={`${controlClass(error)} h-10`} />
+        <DateField
+          value={value || ''}
+          onChange={changeDate}
+          min="1900-01-01"
+          max={isoDate()}
+          placeholder="Select birth date"
+          ariaLabel="Date of birth"
+          hasError={Boolean(error)}
+          allowClear
+        />
         <div className="grid grid-cols-3 gap-2 sm:w-64">
           {PARTS.map((part) => (
             <label key={part.key} className="relative block">

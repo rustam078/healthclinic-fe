@@ -6,6 +6,12 @@ const data = (promise) => promise.then((body) => body.data ?? null);
 
 export const patientsApi = createResource('patients');
 export const doctorsApi = { ...createResource('doctors'), clinic: () => data(client.get('/doctors/clinic')) };
+export const roomTypesApi = createResource('room-types');
+export const floorsApi = {
+  ...createResource('floors'),
+  createBuilding: (body) => data(client.post('/floors/batch', body)),
+  addRoomsBatch: (floorId, body) => data(client.post(`/floors/${floorId}/rooms/batch`, body)),
+};
 export const roomsApi = createResource('rooms');
 export const bedsApi = createResource('beds');
 export const ipdServicesApi = createResource('ipd-services');

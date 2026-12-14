@@ -8,16 +8,17 @@ import StatCard, { StatGrid } from '../../components/report/StatCard';
 import { BreakdownBars, ChartCard, TrendChart, fillDays } from '../../components/report/charts';
 import { DateFilter, FilterBar, FilterSelect, REPORT_DATE_PRESETS } from '../../components/data/Filters';
 import { statusOptions } from '../../utils/status';
-import { ROOM_TYPE_OPTIONS } from '../../utils/options';
+import { useRoomTypeOptions } from '../../hooks/useLookups';
 import {
-  formatDate, formatDateTime, formatMoney, labelize, monthRange,
+  formatDate, formatDateTime, formatMoney, monthRange,
 } from '../../utils/format';
 import { ipdColumns } from './ipdColumns';
 
 /** IPD report inside the IPD module: admissions in a period by status, doctor, room type and billing totals. */
 export default function IpdReport() {
-  const [filters, setFilters] = useFilters({ ...monthRange(), status: '', type: '' });
+  const [filters, setFilters] = useFilters({ ...monthRange(), status: '', roomTypeId: '' });
   const query = useReport(ipdApi, filters);
+  const roomTypes = useRoomTypeOptions();
   const { data: settings } = useClinicSettings();
   const currency = settings?.currencySymbol;
 
@@ -25,7 +26,7 @@ export default function IpdReport() {
     <FilterBar>
       <DateFilter label="Period" from={filters.from} to={filters.to} onChange={setFilters} presets={REPORT_DATE_PRESETS} align="left" />
       <FilterSelect label="Admission status" value={filters.status} onChange={(status) => setFilters({ status })} options={statusOptions('ipd')} />
-      <FilterSelect label="Room type" value={filters.type} onChange={(type) => setFilters({ type })} options={ROOM_TYPE_OPTIONS} />
+      <FilterSelect label="Room type" value={filters.roomTypeId} onChange={(roomTypeId) => setFilters({ roomTypeId })} options={roomTypes.options} />
     </FilterBar>
   );
 
@@ -73,7 +74,7 @@ function charts(report, filters) {
           <TrendChart data={fillDays(report.trend, filters.from, filters.to)} unit="admissions" />
         </ChartCard>
       </div>
-      <ChartCard title="By room type"><BreakdownBars data={report.breakdown.roomType} /></ChartCard>
+      <ChartCard title="By room type"><BreakdownBars data={report.breakdown.roomType} format={(value) => value} /></ChartCard>
       <ChartCard title="Condition at discharge"><BreakdownBars data={report.breakdown.dischargeCondition} emptyText="No discharges in this period" /></ChartCard>
     </>
   );

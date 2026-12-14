@@ -8,7 +8,6 @@ export const APPOINTMENT_TYPE_OPTIONS = [
   { value: 'CONSULTATION', label: 'Consultation' },
   { value: 'FOLLOW_UP', label: 'Follow-up' },
 ];
-export const ROOM_TYPE_OPTIONS = toOptions(['GENERAL', 'SEMI_PRIVATE', 'PRIVATE', 'ICU']);
 export const DISCHARGE_CONDITION_OPTIONS = [
   { value: 'RECOVERED', label: 'Recovered' },
   { value: 'IMPROVED', label: 'Improved' },

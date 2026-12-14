@@ -10,17 +10,6 @@ const SAMPLE_PATIENT = [
 ];
 
 const CONTENT = {
-  APPOINTMENT_SLIP: () => (
-    <>
-      <PrintSection title="Patient"><PrintFields items={SAMPLE_PATIENT} /></PrintSection>
-      <PrintSection title="Appointment">
-        <PrintFields items={[
-          { label: 'Date', value: '01 Oct 2026' }, { label: 'Time', value: '10:30 am' },
-          { label: 'Doctor', value: 'Sample Doctor' }, { label: 'Type', value: 'Consultation' },
-        ]} />
-      </PrintSection>
-    </>
-  ),
   ADMISSION_FORM: () => (
     <>
       <PrintSection title="Patient"><PrintFields columns={3} items={SAMPLE_PATIENT} /></PrintSection>

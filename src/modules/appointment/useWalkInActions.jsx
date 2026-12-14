@@ -35,7 +35,7 @@ export function useWalkInActions() {
   const canNote = (row) => canComplete(row) || canCheckIn(row)
     || (row?.status === 'COMPLETED' && (canDo('WALK_IN_RESPOND') || Boolean(row?.doctorNote)));
   /** Staff may cancel only while PENDING (before doctor responds). */
-  const canCancel = (row) => canWrite && row?.status === 'PENDING';
+  const canCancel = (row) => canWrite && canDo('WALK_IN_CREATE') && row?.status === 'PENDING';
 
   const dialogs = (
     <>

@@ -8,7 +8,7 @@ import Modal from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
 import SearchSelect from '../../components/form/SearchSelect';
 import { TextField } from '../../components/form/Fields';
-import { formatMoney, isoDateTime, labelize } from '../../utils/format';
+import { formatMoney, isoDateTime } from '../../utils/format';
 import { transferSchema } from './ipdSchema';
 
 /** Shifts an admitted patient to a different room/bed and snapshots the new daily rate from transfer time. */
@@ -18,7 +18,7 @@ export default function TransferBedModal({ admission, open, onClose, currency })
       open={open}
       onClose={onClose}
       title={`Shift bed · ${admission.patientName}`}
-      description={`${admission.ipdCode} · Currently in Room ${admission.roomNumber}, Bed ${admission.bedNumber} (${labelize(admission.roomType)} · ${formatMoney(admission.dailyCharge, currency)}/day)`}
+      description={`${admission.ipdCode} · Currently in Room ${admission.roomNumber}, Bed ${admission.bedNumber} (${admission.roomType} · ${formatMoney(admission.dailyCharge, currency)}/day)`}
       size="lg"
     >
       {open && <TransferBedForm admission={admission} onClose={onClose} />}

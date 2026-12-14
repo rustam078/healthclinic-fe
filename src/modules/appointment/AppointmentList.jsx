@@ -29,9 +29,9 @@ const today = () => ({ from: isoDate(), to: isoDate() });
  * onCount receives how many appointments match the current filters (shown on the Queue tab).
  */
 export default function AppointmentList({ onCount }) {
-  const { user, can, canDo } = useAuth();
+  const { can, canDo } = useAuth();
   const isPrioritizer = canDo('APPOINTMENT_PRIORITIZE');
-  const canAck = user?.role === 'STAFF' && can('APPOINTMENT', 'WRITE');
+  const canAck = can('APPOINTMENT', 'WRITE') && canDo('APPOINTMENT_PRIORITY_ACK');
   const canBook = can('APPOINTMENT', 'WRITE') && canDo('APPOINTMENT_BOOK');
   const [filters, setFilters] = useFilters({ search: '', status: '', type: '', ...today() });
   const [searchParams, setSearchParams] = useSearchParams();
